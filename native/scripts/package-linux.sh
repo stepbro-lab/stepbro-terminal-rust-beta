@@ -4,6 +4,8 @@ set -eu
 cd "$(dirname "$0")/.."
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 arch=$(dpkg --print-architecture 2>/dev/null || echo amd64)
+# dpkg sorts 0.2.0~beta.1 before 0.2.0; a hyphen would read as a Debian revision.
+debversion=$(printf %s "$version" | sed 's/-/~/')
 cargo build --release
 out=target/release/package
 rm -rf "$out"
@@ -11,10 +13,10 @@ root="$out/stepbro-terminal_${version}_${arch}"
 mkdir -p "$root/DEBIAN" "$root/usr/bin" "$root/usr/share/applications" "$root/usr/share/icons/hicolor/512x512/apps"
 cp target/release/stepbro-terminal "$root/usr/bin/"
 cp packaging/stepbro-terminal.desktop "$root/usr/share/applications/"
-cp ../build/icon.png "$root/usr/share/icons/hicolor/512x512/apps/stepbro-terminal.png"
+cp packaging/icon.png "$root/usr/share/icons/hicolor/512x512/apps/stepbro-terminal.png"
 cat > "$root/DEBIAN/control" <<CONTROL
 Package: stepbro-terminal
-Version: $version
+Version: $debversion
 Section: devel
 Priority: optional
 Architecture: $arch

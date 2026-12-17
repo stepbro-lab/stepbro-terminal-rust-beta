@@ -3,6 +3,7 @@ name: Native build
 on:
   push:
     branches: [main]
+    tags: ['v*']
     paths:
       - native/**
       - .github/workflows/native.yml
@@ -49,12 +50,23 @@ jobs:
       - name: Test
         run: cargo test --workspace
 
-      - name: macOS app
+      # Spotlight keeps a mounted image busy, and hdiutil then fails.
+      - name: macOS apps
         if: runner.os == 'macOS'
         run: |
-          STEPBRO_URL_SCHEME=1 ./scripts/bundle-mac.sh
+          sudo mdutil -a -i off
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-          hdiutil create -volname "stepbro terminal" -srcfolder "target/release/bundle/stepbro terminal.app" -ov -format UDZO "target/release/bundle/StepbroTerminal-$version-mac-arm64.dmg"
+          mkdir -p target/release/bundle
+          for arch in arm64 x64; do
+            if [ $arch = arm64 ]; then target=aarch64-apple-darwin; else target=x86_64-apple-darwin; fi
+            stage="target/dmg-$arch"
+            rm -rf "$stage"
+            app=$(STEPBRO_URL_SCHEME=1 STEPBRO_TARGET=$target ./scripts/bundle-mac.sh "$stage" | tail -1)
+            ln -s /Applications "$stage/Applications"
+            hdiutil create -volname "stepbro terminal beta" -srcfolder "$stage" -ov -format UDZO "target/release/bundle/StepbroTerminal-$version-mac-$arch.dmg"
+            lipo -archs "$app/Contents/MacOS/stepbro-terminal"
+          done
 
       - name: Windows installer
         if: runner.os == 'Windows'
@@ -81,3 +93,28 @@ jobs:
             native/target/release/installer/*.exe
             native/target/release/package/*.deb
             native/target/release/package/*.tar.gz
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          jq -r --arg v "$version" '.[] | select(.version == $v) | .headline, "", (.changes[] | "- " + .text)' native/assets/changelog.json > notes.md
+          test -s notes.md
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$version" --notes-file notes.md --prerelease --verify-tag

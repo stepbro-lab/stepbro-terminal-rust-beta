@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=stepbro terminal
+Name=stepbro terminal beta
 Comment=A terminal for your coding agents
 Exec=stepbro-terminal %u
 Icon=stepbro-terminal

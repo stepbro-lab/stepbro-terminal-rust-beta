@@ -6,8 +6,8 @@ use crate::i18n::{tf, tr};
 use crate::theme::theme;
 use crate::workspace::Workspace;
 
-pub const RELEASES_URL: &str = "https://github.com/stepbro-lab/stepbro-terminal/releases/latest";
-const LATEST_API: &str = "https://api.github.com/repos/stepbro-lab/stepbro-terminal/releases/latest";
+pub const RELEASES_URL: &str = "https://github.com/stepbro-lab/stepbro-terminal-rust-beta/releases";
+const RELEASES_API: &str = "https://api.github.com/repos/stepbro-lab/stepbro-terminal-rust-beta/releases?per_page=1";
 
 #[derive(Clone, Default, PartialEq)]
 pub enum Update {
@@ -21,14 +21,14 @@ pub enum Update {
 /// The newest release's version, asked of GitHub with the system's curl.
 fn latest() -> Result<String, String> {
     let out = crate::store::command(if cfg!(windows) { "curl.exe" } else { "curl" })
-        .args(["-fsSL", "--max-time", "15", "-H", "Accept: application/vnd.github+json", LATEST_API])
+        .args(["-fsSL", "--max-time", "15", "-H", "Accept: application/vnd.github+json", RELEASES_API])
         .output()
         .map_err(|e| e.to_string())?;
     if !out.status.success() {
         return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
     }
     let json: serde_json::Value = serde_json::from_slice(&out.stdout).map_err(|e| e.to_string())?;
-    json["tag_name"].as_str().map(|t| t.trim_start_matches('v').to_string()).ok_or_else(|| "no release found".into())
+    json[0]["tag_name"].as_str().map(|t| t.trim_start_matches('v').to_string()).ok_or_else(|| "no release found".into())
 }
 
 impl Workspace {

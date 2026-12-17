@@ -1,5 +1,28 @@
 [
  {
+  "version": "0.2.0-beta.1",
+  "date": "2026-12-17",
+  "headline": "stepbro terminal, rebuilt as a native app in Rust: the same terminal, faster and lighter.",
+  "changes": [
+   {
+    "kind": "new",
+    "text": "stepbro terminal is now a native app written in Rust. It looks and works as before, opens faster and uses about a fifth of the memory."
+   },
+   {
+    "kind": "new",
+    "text": "Sessions live in a small background process, so they keep running when the window closes and come back after a crash. Claude Code, Codex, Gemini, OpenCode and Clyra pick their conversation back up."
+   },
+   {
+    "kind": "new",
+    "text": "Typing claude or codex in a plain shell shows its status in the sidebar, as if you had started it from stepbro."
+   },
+   {
+    "kind": "new",
+    "text": "This beta installs next to the current app as stepbro terminal beta, with its own settings, so you can use both."
+   }
+  ]
+ },
+ {
   "version": "0.1.0-beta.32",
   "date": "2026-12-14",
   "headline": "A shell ready the first time you open stepbro, Cmd+Backspace to clear the line on macOS, and claude mcp working in every session.",

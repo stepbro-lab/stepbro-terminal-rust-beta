@@ -2,16 +2,16 @@
 
 [Setup]
 AppId={{6B2E9F4D-8C1A-4E57-9B2D-5A7C3E1F0D84}
-AppName=stepbro terminal
+AppName=stepbro terminal beta
 AppVersion={#AppVersion}
 AppPublisher=stepbro lab
-DefaultDirName={localappdata}\Programs\stepbro terminal
-DefaultGroupName=stepbro terminal
+DefaultDirName={localappdata}\Programs\stepbro terminal beta
+DefaultGroupName=stepbro terminal beta
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\target\release\installer
 OutputBaseFilename=StepbroTerminal-{#AppVersion}-win-x64
-SetupIconFile=..\..\build\icon.ico
+SetupIconFile=icon.ico
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -24,16 +24,16 @@ Source: "..\target\release\conpty.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\target\release\OpenConsole.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Registry]
-Root: HKCU; Subkey: "Software\Classes\step"; ValueType: string; ValueName: ""; ValueData: "URL:stepbro terminal"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\step"; ValueType: string; ValueName: ""; ValueData: "URL:stepbro terminal beta"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\step"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
 Root: HKCU; Subkey: "Software\Classes\step\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\stepbro-terminal.exe"" ""%1"""
 
 [Icons]
-Name: "{autoprograms}\stepbro terminal"; Filename: "{app}\stepbro-terminal.exe"
-Name: "{autodesktop}\stepbro terminal"; Filename: "{app}\stepbro-terminal.exe"; Tasks: desktopicon
+Name: "{autoprograms}\stepbro terminal beta"; Filename: "{app}\stepbro-terminal.exe"
+Name: "{autodesktop}\stepbro terminal beta"; Filename: "{app}\stepbro-terminal.exe"; Tasks: desktopicon
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Run]
-Filename: "{app}\stepbro-terminal.exe"; Description: "{cm:LaunchProgram,stepbro terminal}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\stepbro-terminal.exe"; Description: "{cm:LaunchProgram,stepbro terminal beta}"; Flags: nowait postinstall skipifsilent

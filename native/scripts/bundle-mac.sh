@@ -1,14 +1,22 @@
 #!/bin/sh
-# Builds "stepbro terminal.app" from the release binary: scripts/bundle-mac.sh [out-dir]
+# Builds "stepbro terminal beta.app" from the release binary: scripts/bundle-mac.sh [out-dir]
+# STEPBRO_TARGET picks another architecture, such as x86_64-apple-darwin.
 set -eu
 cd "$(dirname "$0")/.."
 out="${1:-target/release/bundle}"
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-cargo build --release
-app="$out/stepbro terminal.app"
+name="stepbro terminal beta"
+if [ -n "${STEPBRO_TARGET:-}" ]; then
+  cargo build --release --target "$STEPBRO_TARGET"
+  bin="target/$STEPBRO_TARGET/release/stepbro-terminal"
+else
+  cargo build --release
+  bin=target/release/stepbro-terminal
+fi
+app="$out/$name.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp target/release/stepbro-terminal "$app/Contents/MacOS/stepbro-terminal"
+cp "$bin" "$app/Contents/MacOS/stepbro-terminal"
 
 iconset=$(mktemp -d)/icon.iconset
 mkdir -p "$iconset"
@@ -29,8 +37,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>stepbro terminal</string>
-  <key>CFBundleDisplayName</key><string>stepbro terminal</string>
+  <key>CFBundleName</key><string>$name</string>
+  <key>CFBundleDisplayName</key><string>$name</string>
   <key>CFBundleIdentifier</key><string>com.stepbro.terminal.native</string>
   <key>CFBundleExecutable</key><string>stepbro-terminal</string>
   <key>CFBundleIconFile</key><string>icon</string>

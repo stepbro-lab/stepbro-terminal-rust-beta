@@ -625,5 +625,10 @@
  "Reconnecting to the session host…": "Reconectando con el proceso de sesiones…",
  "Search what you sent…": "Busca lo que enviaste…",
  "No workspace is called {name}": "Ningún espacio de trabajo se llama {name}",
-  "Preview": "Vista previa"
+ "Preview": "Vista previa",
+ "stepbro terminal, rebuilt as a native app in Rust: the same terminal, faster and lighter.": "stepbro terminal, rehecho como app nativa en Rust: la misma terminal, más rápida y más ligera.",
+ "stepbro terminal is now a native app written in Rust. It looks and works as before, opens faster and uses about a fifth of the memory.": "stepbro terminal ahora es una app nativa escrita en Rust. Se ve y funciona como antes, abre más rápido y usa alrededor de una quinta parte de la memoria.",
+ "Sessions live in a small background process, so they keep running when the window closes and come back after a crash. Claude Code, Codex, Gemini, OpenCode and Clyra pick their conversation back up.": "Las sesiones viven en un pequeño proceso en segundo plano: siguen funcionando al cerrar la ventana y vuelven después de un cierre inesperado. Claude Code, Codex, Gemini, OpenCode y Clyra retoman su conversación.",
+ "Typing claude or codex in a plain shell shows its status in the sidebar, as if you had started it from stepbro.": "Si escribes claude o codex en una shell normal, su estado aparece en la barra lateral, como si lo hubieras abierto desde stepbro.",
+ "This beta installs next to the current app as stepbro terminal beta, with its own settings, so you can use both.": "Esta beta se instala junto a la app actual como stepbro terminal beta, con sus propios ajustes, para que puedas usar las dos."
 }
