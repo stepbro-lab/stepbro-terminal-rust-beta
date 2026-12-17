@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest, ubuntu-latest]
+        os: [macos-latest, windows-latest, ubuntu-22.04]
     defaults:
       run:
         working-directory: native
@@ -115,6 +115,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=${GITHUB_REF_NAME#v}
-          jq -r --arg v "$version" '.[] | select(.version == $v) | .headline, "", (.changes[] | "- " + .text)' native/assets/changelog.json > notes.md
-          test -s notes.md
+          native/scripts/release-notes.sh "$version" > notes.md
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$version" --notes-file notes.md --prerelease --verify-tag
