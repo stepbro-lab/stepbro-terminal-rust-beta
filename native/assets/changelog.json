@@ -1,0 +1,423 @@
+[
+ {
+  "version": "0.1.0-beta.32",
+  "date": "2026-12-14",
+  "headline": "A shell ready the first time you open stepbro, Cmd+Backspace to clear the line on macOS, and claude mcp working in every session.",
+  "changes": [
+   {
+    "kind": "new",
+    "text": "The first time you open stepbro terminal, a shell is ready in your home folder, as in other terminals, instead of asking you to choose a folder first. With no folder open, Use my home folder sits next to Choose folder."
+   },
+   {
+    "kind": "new",
+    "text": "On macOS, Cmd+Backspace deletes the line you are typing, in the shell and in Claude Code, Codex and the other agents, as it does in Terminal and iTerm2."
+   },
+   {
+    "kind": "fixed",
+    "text": "claude mcp add, claude mcp list and the other claude commands work in stepbro's terminals. stepbro's own MCP settings used to swallow what came after them, so those commands failed."
+   },
+   {
+    "kind": "fixed",
+    "text": "On Windows, clicking a link in a terminal no longer asks which app should open an about:blank link. Only web and email links leave stepbro."
+   },
+   {
+    "kind": "fixed",
+    "text": "With the window maximized or in full screen, the terminal cards keep their rounded corners."
+   },
+   {
+    "kind": "improved",
+    "text": "On Windows, the sidebar that comes out from the left edge is easier to bring out: it opens as the pointer nears the edge, even when it stops on the window's border, and waits a second before folding away."
+   }
+  ]
+ },
+ {
+  "version": "0.1.0-beta.31",
+  "date": "2026-11-22",
+  "headline": "Messages between agents that wait until you finish typing, and notifications with only stepbro's sound.",
+  "changes": [
+   {
+    "kind": "fixed",
+    "text": "A message one agent sends another no longer gets mixed into what you are typing in that session: it waits until you send or clear your text, then goes in on its own."
+   },
+   {
+    "kind": "fixed",
+    "text": "On Windows, notifications no longer play the system sound on top of stepbro's."
+   },
+   {
+    "kind": "improved",
+    "text": "Play a sound works with notifications off, so stepbro can just chime when an agent finishes or needs you, on Windows and macOS."
+   }
+  ]
+ },
+ {
+  "version": "0.1.0-beta.30",
+  "date": "2026-11-20",
+  "headline": "Pause an agent to free its memory, agents that start with full permissions, and stepbro terminal on your Discord profile.",
+  "changes": [
+   {
+    "kind": "new",
+    "text": "Pause an agent from its header or its menu and it stops using memory, keeping its last screen. Resume picks the same conversation back up. If it is still working, stepbro asks first."
+   },
+   {
+    "kind": "new",
+    "text": "Sessions you open from the + menu start Claude Code, Codex, Gemini and OpenCode with full permissions, so they don't stop to ask before every command. Settings, under Agents, turns it off, and you can still change the mode inside the agent."
+   },
+   {
+    "kind": "new",
+    "text": "While stepbro terminal is open, your Discord profile says so: \"Playing stepbro terminal\", with the agents you are coding with, how many are working, and a button for others to get the app. Your folders, sessions and what you write never show. Settings, under Appearance, can turn it off."
+   },
+   {
+    "kind": "fixed",
+    "text": "Ask Claude Code to note something (\"note that…\", \"anota que…\") and it goes straight to stepbro's notes every time. It used to miss that they were there, and could go looking for a notes feature in your project instead."
+   },
+   {
+    "kind": "improved",
+    "text": "The sidebar that comes out from the left edge is solid again, so the terminal no longer shows through it, and it slides in and out like Arc's: change your mind halfway and it turns back from where it is."
+   },
+   {
+    "kind": "fixed",
+    "text": "Clicking a link an agent prints, such as a pull request Claude Code just opened, opens it in your browser. It used to ask for confirmation and then open nothing."
+   },
+   {
+    "kind": "fixed",
+    "text": "Shift+Enter starts a new line and Ctrl+V pastes images in Claude Code on DeepSeek, as they do in Claude Code."
+   }
+  ]
+ },
+ {
+  "version": "0.1.0-beta.29",
+  "date": "2026-10-27",
+  "headline": "MCP questions that call you at once, the mouse in Codex fixed, and a sidebar of frosted glass.",
+  "changes": [
+   {
+    "kind": "improved",
+    "text": "When an MCP server asks you something, such as Supabase checking before it runs a destructive query, stepbro calls you the moment the question opens instead of seconds later, and the notification says which server asks and what. Once you answer, the session goes back to work."
+   },
+   {
+    "kind": "improved",
+    "text": "The sidebar that comes out from the left edge is frosted glass: what is behind it shows through as a soft blur, and its corners now match the terminal cards'. With Reduce transparency on in macOS, it stays solid."
+   },
+   {
+    "kind": "fixed",
+    "text": "Moving the mouse over Codex no longer types \"[MC…\" into its prompt after the window has reopened, reloaded or reconnected: a screen that comes back keeps the mouse reports Codex asked for. It happened most on Windows, and on macOS on the right side of wide terminals."
+   },
+   {
+    "kind": "fixed",
+    "text": "A \"needs you\" notification no longer shows the last words of the previous turn as if they were the question."
+   }
+  ]
+ },
+ {
+  "version": "0.1.0-beta.28",
+  "date": "2026-10-05",
+  "headline": "Short session names, a sidebar that floats out like Arc's, any link in the preview, and the .deb working on Ubuntu 24.04.",
+  "changes": [
+   {
+    "kind": "improved",
+    "text": "The folded sidebar comes out over the terminal again when the pointer reaches the left edge, as a solid card of its own, the way Arc and Helium bring out their tabs: nothing under it moves or resizes, so no agent redraws for it. The sidebar shortcut keeps it out for good, in its place at once."
+   },
+   {
+    "kind": "improved",
+    "text": "A Claude Code session takes the few words Claude sums the conversation up in (\"Status line mejora\"), instead of your first prompt cut off, and every automatic name fits its row in whole words: the little words go first, then words off the end. The full name is under the pointer, and a name you gave a session is never touched."
+   },
+   {
+    "kind": "new",
+    "text": "Type any address into the preview's bar: click it, write a link and press Enter. localhost:3000/admin, 127.0.0.1:5173 or :8080 open your dev server, example.com opens over https, and Esc puts the address back."
+   },
+   {
+    "kind": "improved",
+    "text": "The bar a session shows when something went wrong, such as a turn Claude Code could not finish, closes with its X and leaves the session as it is. It stays closed until a different error comes."
+   },
+   {
+    "kind": "fixed",
+    "text": "On Ubuntu 23.10 and later, 24.04 included, the .deb starts again with Chromium's sandbox on: it installs into /opt/stepbro-terminal, without the space that kept the sandbox from starting the app, brings the AppArmor profile those releases ask for, and its icon shows in the launcher."
+   },
+   {
+    "kind": "fixed",
+    "text": "Dragging the edge of the preview, of a split or of the sidebar, or resizing the window, no longer leaves an agent's screen in pieces: the terminals keep their columns while the edge moves, however long you drag, and the agent redraws once, when you let go."
+   },
+   {
+    "kind": "fixed",
+    "text": "An agent that has just opened, or come back after an update, no longer shows as working until you write to it: once it is on screen and waiting, its row stops spinning."
+   },
+   {
+    "kind": "fixed",
+    "text": "Opening a menu in Claude Code yourself, such as /model or /config, no longer has stepbro and Topito say it needs you. A permission it asks for, or a question, still does."
+   }
+  ]
+ },
+ {
+  "version": "0.1.0-beta.27",
+  "date": "2026-10-01",
+  "headline": "Settings that read at a glance, with Topito up front.",
+  "changes": [
+   {
+    "kind": "improved",
+    "text": "Settings put the options of each section together on one surface, the way System Settings does, with shorter explanations. Appearance opens with Topito, easy to find and to wake up, and gathers mode, app color and language under Theme."
+   }
+  ]
+ },
+ {
+  "version": "0.1.0-beta.26",
+  "date": "2026-10-01",
+  "headline": "Your agents a click away in every folder, text copied as you select it, and agents that set up your workspaces.",
+  "changes": [
+   {
+    "kind": "new",
+    "text": "Point at the \"+\" of a folder and it opens out into a button for each agent you have installed and one for a shell, each starting in that folder with one click. The \"+\" itself opens the full menu: a shell, every agent, resuming a Claude Code conversation, splitting."
+   },
+   {
+    "kind": "new",
+    "text": "Text you select in a terminal goes straight to the clipboard, ready to paste: drag over it, double-click a word or triple-click a line. A plain click and the right button leave the clipboard as it was. Settings, under Terminal, can turn it off."
+   },
+   {
+    "kind": "new",
+    "text": "Agents can look after your workspaces: ask any agent in stepbro to list, create, change, delete or open one, and Settings shows the change at once. Folders and programs are checked first, so a workspace never points at a folder that is not there or an agent that is not installed."
+   },
+   {
+    "kind": "new",
+    "text": "With the sidebar folded away, bring the pointer to the left edge of the window and it opens in its place for a look, making room for itself instead of covering the terminal; it folds away again once the pointer leaves it, on a click elsewhere or on Escape. The sidebar shortcut keeps it open, and Settings, under Appearance, can turn it off."
+   },
+   {
+    "kind": "improved",
+    "text": "The buttons at the foot of the sidebar are drawn with more care: one weight for both icons, a fine rim on the translucent window, their shortcut in the tooltip and a ring when the keyboard reaches them."
+   }
+  ]
+ },
+ {
+  "version": "0.1.0-beta.25",
+  "date": "2026-10-01",
+  "headline": "Claude picks up where it was, splitting from any terminal, every archived session in one place, and a preview agents work faster.",
+  "changes": [
+   {
+    "kind": "new",
+    "text": "A page for archived sessions in Settings: every session you put away, from every folder, newest first, with a search, a Restore button that brings it back where it left off, and a way to delete one or all of them."
+   },
+   {
+    "kind": "fixed",
+    "text": "Resuming a Claude Code session after closing and opening the app picks up the conversation it was in, instead of opening an empty Claude that needed a /resume: stepbro follows the conversation Claude is writing, a /resume inside Claude included, and one that had lost track resumes the conversation last written in its folder."
+   },
+   {
+    "kind": "improved",
+    "text": "Split right and Split down are in the right-click menu of every terminal, a lone one included, with their shortcuts beside them; so are the shortcuts for Find and Redraw."
+   },
+   {
+    "kind": "improved",
+    "text": "Agents work the preview faster and understand it in fewer steps: the page comes back as an outline in reading order, with its text and a short ref (e12) for every link, button and field, and a click or typing returns the page as it is afterwards, so the agent sees what happened without looking again."
+   },
+   {
+    "kind": "improved",
+    "text": "The agent's cursor in the preview moves quicker and still smoothly: clicks take about half the time, scrolling waits only as long as the page moves, and typing is faster."
+   },
+   {
+    "kind": "new",
+    "text": "The preview (and the changes panel) can be made wider or narrower: drag the edge between it and the terminals. The width is kept."
+   },
+   {
+    "kind": "fixed",
+    "text": "\"Claude Code is using this page\" goes away once the agent stops using the browser, a few seconds after its last move on the page or as soon as its turn ends, instead of staying for the whole turn."
+   }
+  ]
+ },
+ {
+  "version": "0.1.0-beta.24",
+  "date": "2026-09-28",
+  "headline": "A calmer window with a bell for your agents, Codex that resumes its conversation, and on Windows the app stays in the tray.",
+  "changes": [
+   {
+    "kind": "fixed",
+    "text": "Restarting a Codex session picks its conversation back up, the way Claude Code does, instead of starting a new one: stepbro notes which conversation Codex wrote as each turn ends. A session that was never sent a prompt starts fresh, and two sessions never share one conversation."
+   },
+   {
+    "kind": "fixed",
+    "text": "stepbro opened from one of its own terminals no longer greets you with \"recursion limit exceeded\" from zsh, and your own .zshrc loads in it again."
+   },
+   {
+    "kind": "improved",
+    "text": "A new folder icon in the sidebar: soft back, solid front, and a front that leans forward when the project is open. No more dark line across it."
+   },
+   {
+    "kind": "improved",
+    "text": "The dot at the top right is a bell now: a spinner while agents work, a blue dot on it when something finished that you have not seen, amber when a session needs you. Clicking it lists what needs you, what is working and what finished."
+   },
+   {
+    "kind": "improved",
+    "text": "The Notes button only shows once there is a note. The shortcut still opens them, and the first note brings the button out."
+   },
+   {
+    "kind": "improved",
+    "text": "The voice agent is gone: the talk button and keys, reading aloud, the glow and the Voice page in Settings. A Gemini key saved for it is deleted from this machine."
+   },
+   {
+    "kind": "improved",
+    "text": "Cleaner chrome: no project name and branch in the middle of the top bar, and no branch beside the project in the sidebar."
+   },
+   {
+    "kind": "fixed",
+    "text": "A pane split from a shell opens in the folder that shell is in now, not the project's: after a cd into a subfolder, the new pane starts there too, and stays under the same project. Every shell says where it is at each prompt, PowerShell with oh-my-posh included."
+   },
+   {
+    "kind": "new",
+    "text": "On Windows, closing the window no longer quits the app: it stays in the tray and keeps telling you when a session finishes or needs you. Open it again from the tray icon, and quit it from there; in Settings, under Advanced, closing can quit it as before."
+   }
+  ]
+ },
+ {
+  "version": "0.1.0-beta.23",
+  "date": "2026-09-26",
+  "headline": "Sessions name themselves after what you ask, show their branch, and come back without an invalid session id.",
+  "changes": [
+   {
+    "kind": "fixed",
+    "text": "An agent opened straight from its button, like Clyra, no longer lays its screen out in slivers, a word broken over several rows: what it asks the terminal as it starts is answered."
+   },
+   {
+    "kind": "new",
+    "text": "The branch a project has checked out shows beside its name in the sidebar and in the middle of the top bar, and follows a switch within seconds; a worktree and a detached checkout have marks of their own."
+   },
+   {
+    "kind": "improved",
+    "text": "Sessions name themselves after their first prompt: not a slash command, not a menu answer, not the command that started the agent, and a new conversation (/clear, /new, /resume) names them again. A name you give one stays."
+   },
+   {
+    "kind": "fixed",
+    "text": "Restarting a Claude Code session no longer fails with \"No conversation found with session ID\" or \"Session ID is already in use\": it picks the conversation back up when Claude saved one, and starts a new one when no prompt was ever sent."
+   },
+   {
+    "kind": "fixed",
+    "text": "A Codex session keeps its name while Codex waits on you, instead of turning into \". ] Action Required\"; a session that already had, and one named after the command that launched its agent, are named again by their next prompt."
+   },
+   {
+    "kind": "fixed",
+    "text": "A terminal opened while the window was behind another is drawn from the start, instead of staying blank until the window is clicked."
+   },
+   {
+    "kind": "fixed",
+    "text": "A key typed right after Escape is no longer lost from the prompt a session remembers."
+   },
+   {
+    "kind": "improved",
+    "text": "The Mac installer opens on a window of its own, with the app on one side, Applications on the other and an arrow between them."
+   }
+  ]
+ },
+ {
+  "version": "0.1.0-beta.22",
+  "date": "2026-09-22",
+  "headline": "Agents come back whole after an update, their buttons answer a click, and the app rests while you look elsewhere.",
+  "changes": [
+   {
+    "kind": "new",
+    "text": "The bar at the top edge can be kept open: in Settings, under Appearance, it can be told not to tuck itself away."
+   },
+   {
+    "kind": "improved",
+    "text": "Much less energy while an agent works and the window is behind another or minimised: nothing is drawn where nobody can see it, and the spinners slow down or stop."
+   },
+   {
+    "kind": "fixed",
+    "text": "Text and icons over a translucent window no longer carry a shadow around them."
+   },
+   {
+    "kind": "fixed",
+    "text": "Right-clicking a selection no longer leaves the Read aloud button on top of the menu."
+   },
+   {
+    "kind": "fixed",
+    "text": "An agent that draws a full screen, like OpenCode, comes back on its own screen after the app updates, instead of its frames piling up one over another."
+   },
+   {
+    "kind": "fixed",
+    "text": "The Restart and Close buttons on a session that ended can be pressed again, instead of the click going through to the terminal."
+   },
+   {
+    "kind": "fixed",
+    "text": "Clicking the buttons an agent draws, like the ones OpenCode asks with, works: a click reaches the program, and dragging still selects text."
+   }
+  ]
+ },
+ {
+  "version": "0.1.0-beta.21",
+  "date": "2026-09-19",
+  "headline": "Meet Topito, talk to your terminal from any app, and see your desktop through the window.",
+  "topito": true,
+  "changes": [
+   {
+    "kind": "new",
+    "text": "Topito, a little mole who acts out what your agents are doing, pops out when one needs you and passes on what they want to tell you. Turn him on in Settings, under Appearance."
+   },
+   {
+    "kind": "new",
+    "text": "Talk from any app: the voice key answers while another program is in front, and asking it to open an agent in a folder with a message types the message and sends it."
+   },
+   {
+    "kind": "new",
+    "text": "A translucent window, with the opacity of the frame and of the terminal each set in Appearance."
+   },
+   {
+    "kind": "new",
+    "text": "This page, after every update, with what changed."
+   },
+   {
+    "kind": "new",
+    "text": "While you talk to the voice agent, a soft light rises from the bottom of the terminal and follows the voice."
+   },
+   {
+    "kind": "improved",
+    "text": "The window controls wait in a bar along the top edge, and the settings button there only shows while the sidebar is folded."
+   },
+   {
+    "kind": "improved",
+    "text": "The session rail moves with springs, and the sidebar is restyled for the translucent frame."
+   },
+   {
+    "kind": "improved",
+    "text": "The terminal’s corners follow the window’s, and text stays readable over a translucent window."
+   },
+   {
+    "kind": "improved",
+    "text": "With no session open, Topito looks around for one, and the folder’s full path waits in a tooltip."
+   },
+   {
+    "kind": "fixed",
+    "text": "Codex no longer shows as working for as long as it is open, and its title no longer changes with every turn of its spinner."
+   },
+   {
+    "kind": "fixed",
+    "text": "In Codex on Windows, Shift+Enter starts a new line and Alt+Up and Alt+Down reach it."
+   },
+   {
+    "kind": "fixed",
+    "text": "Dimmed and italic text, like the box Codex opens with, no longer sits on dark patches over a translucent window."
+   },
+   {
+    "kind": "fixed",
+    "text": "A preview opened in one session only shows beside that session, and stays loaded while you look at another."
+   },
+   {
+    "kind": "fixed",
+    "text": "Text selected in OpenCode stays selected when the mouse moves, so Ctrl+C and Ctrl+Shift+C copy it."
+   },
+   {
+    "kind": "fixed",
+    "text": "Text drawn with WebGL no longer blinks while a terminal resizes."
+   },
+   {
+    "kind": "fixed",
+    "text": "The activity dot shows while idle without having to hover over it."
+   },
+   {
+    "kind": "fixed",
+    "text": "The voice agent no longer drops the conversation with \"Precondition check failed\"."
+   },
+   {
+    "kind": "fixed",
+    "text": "The voice agent’s answers no longer come out choppy and cut into pieces."
+   },
+   {
+    "kind": "fixed",
+    "text": "On a light translucent window, names and buttons no longer have an outline around them."
+   }
+  ]
+ }
+]

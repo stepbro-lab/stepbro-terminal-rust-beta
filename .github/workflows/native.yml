@@ -1,0 +1,83 @@
+name: Native build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - native/**
+      - .github/workflows/native.yml
+  pull_request:
+    paths:
+      - native/**
+      - .github/workflows/native.yml
+  workflow_dispatch:
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        run: rustup toolchain install
+
+      - name: Linux libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev libfontconfig-dev libfreetype-dev libx11-xcb-dev libxcb1-dev libssl-dev libgtk-3-dev libwebkit2gtk-4.1-dev pkg-config
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native
+
+      - name: Test
+        run: cargo test --workspace
+
+      - name: macOS app
+        if: runner.os == 'macOS'
+        run: |
+          STEPBRO_URL_SCHEME=1 ./scripts/bundle-mac.sh
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          hdiutil create -volname "stepbro terminal" -srcfolder "target/release/bundle/stepbro terminal.app" -ov -format UDZO "target/release/bundle/StepbroTerminal-$version-mac-arm64.dmg"
+
+      - name: Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cargo build --release
+          # The same ConPTY build the Electron app ships through node-pty.
+          npm pack node-pty@1.1.0 --pack-destination target --silent
+          tar -xzf target/node-pty-1.1.0.tgz -C target
+          Copy-Item target/package/third_party/conpty/*/win10-x64/* target/release/
+          $env:STEPBRO_VERSION = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"').Matches[0].Groups[1].Value
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" packaging\stepbro-terminal.iss
+
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: ./scripts/package-linux.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stepbro-terminal-${{ runner.os }}
+          path: |
+            native/target/release/bundle/*.dmg
+            native/target/release/installer/*.exe
+            native/target/release/package/*.deb
+            native/target/release/package/*.tar.gz

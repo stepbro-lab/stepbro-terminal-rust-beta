@@ -1,0 +1,13 @@
+[package]
+name = "stepbro-term"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+alacritty_terminal.workspace = true
+gpui.workspace = true
+anyhow.workspace = true
+parking_lot.workspace = true
+log.workspace = true
+async-channel = "2"
