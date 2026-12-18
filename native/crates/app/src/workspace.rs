@@ -139,6 +139,12 @@ pub struct Workspace {
     toast_seq: u64,
     refocus: bool,
     pub(crate) drop_zone: Option<(String, Zone)>,
+    /// A session dragged over a sidebar row: (dragged, row, what dropping does).
+    pub(crate) row_drop: Option<(String, String, crate::row_drop::RowDrop)>,
+    /// The session that just moved in the sidebar, while it plays its entrance.
+    pub(crate) landed: Option<(String, u64)>,
+    land_seq: u64,
+    land_task: Option<gpui::Task<()>>,
     pub(crate) strip_open: Option<PathBuf>,
     pub(crate) cluster_open: bool,
     cluster_linger: Option<gpui::Task<()>>,
@@ -443,6 +449,10 @@ impl Workspace {
             toast_seq: 1,
             refocus: false,
             drop_zone: None,
+            row_drop: None,
+            landed: None,
+            land_seq: 0,
+            land_task: None,
             strip_open: None,
             cluster_open: false,
             cluster_linger: None,
@@ -1269,31 +1279,82 @@ impl Workspace {
         views
     }
 
-    /// Moves a session to where another one is in the sidebar: its view goes there whole, or the
-    /// session alone if it was one pane of a split.
-    pub(crate) fn move_session_to(&mut self, source: &str, target: &str, cx: &mut Context<Self>) {
-        if source == target || self.project_of(source) != self.project_of(target) {
-            return;
-        }
-        let Some(from) = self.views.iter().position(|v| v.contains(source)) else { return };
-        let Some(to) = self.views.iter().position(|v| v.contains(target)) else { return };
-        if from == to {
-            return;
-        }
-        let moving = if self.views[from].is_split() {
-            let rest = self.views.remove(from).remove(source);
-            if let Some(rest) = rest {
-                self.views.insert(from, rest);
+    /// Follows a session dragged over a sidebar row; `rel` is where the pointer is on it, or None once it left.
+    pub(crate) fn row_drag_move(&mut self, source: &str, target: &str, rel: Option<f32>, cx: &mut Context<Self>) {
+        let next = match rel {
+            Some(rel) => {
+                let join = prefs(cx).drop_to_split;
+                let row = |id: &str| self.sessions.iter().find(|s| s.info.id == id).map(|s| (s.info.project.as_path(), s.info.pinned));
+                crate::row_drop::plan(&self.views, source, target, rel, join, &row).map(|drop| (source.to_string(), target.to_string(), drop))
             }
-            Layout::Leaf(source.to_string())
-        } else {
-            self.views.remove(from)
+            None if self.row_drop.as_ref().is_some_and(|(_, row, _)| row == target) => None,
+            None => return,
         };
-        let to = self.views.iter().position(|v| v.contains(target)).unwrap_or(self.views.len());
-        let at = if from <= to { to + 1 } else { to };
-        self.views.insert(at.min(self.views.len()), moving);
-        self.save_views();
+        if self.row_drop != next {
+            self.row_drop = next;
+            cx.notify();
+        }
+    }
+
+    /// Drops a dragged session on a sidebar row, as row_drag_move last planned it.
+    pub(crate) fn drop_on_row(&mut self, source: &str, target: &str, window: &mut Window, cx: &mut Context<Self>) {
+        use crate::row_drop::RowDrop;
+        let plan = self.row_drop.take().filter(|(from, row, _)| from == source && row == target).map(|(_, _, drop)| drop);
         cx.notify();
+        let Some(plan) = plan else { return };
+        let position = |views: &[Layout], id: &str| views.iter().position(|v| v.contains(id));
+        match plan {
+            RowDrop::Join => {
+                self.drop_on_pane(source, target, Zone::Right, window, cx);
+                self.land(source, cx);
+            }
+            RowDrop::Leave { after, beside } => {
+                let Some(index) = position(&self.views, source) else { return };
+                if let Some(rest) = self.views.remove(index).remove(source) {
+                    self.views.insert(index, rest);
+                }
+                let at = match position(&self.views, target) {
+                    Some(to) if beside => to + after as usize,
+                    _ => index + 1,
+                };
+                self.views.insert(at.min(self.views.len()), Layout::Leaf(source.to_string()));
+                self.save_views();
+                self.land(source, cx);
+            }
+            RowDrop::Move { after } => {
+                let Some(from) = position(&self.views, source) else { return };
+                let moving = self.views.remove(from);
+                let at = position(&self.views, target).map_or(self.views.len(), |to| to + after as usize);
+                self.views.insert(at, moving);
+                self.save_views();
+            }
+        }
+    }
+
+    /// A session dropped on the sidebar outside any row leaves its view, back on its own in its folder.
+    pub(crate) fn drop_on_list(&mut self, source: &str, cx: &mut Context<Self>) {
+        self.row_drop = None;
+        if self.views.iter().any(|v| v.is_split() && v.contains(source)) {
+            self.detach_session(source, cx);
+            self.land(source, cx);
+        }
+        cx.notify();
+    }
+
+    /// Marks a session as just moved, so its row slides in, and forgets it once that is over.
+    fn land(&mut self, id: &str, cx: &mut Context<Self>) {
+        self.land_seq += 1;
+        let seq = self.land_seq;
+        self.landed = Some((id.to_string(), seq));
+        self.land_task = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(std::time::Duration::from_millis(600)).await;
+            let _ = this.update(cx, |ws, cx| {
+                if ws.landed.as_ref().is_some_and(|(_, s)| *s == seq) {
+                    ws.landed = None;
+                    cx.notify();
+                }
+            });
+        }));
     }
 
     /// Drops a session on a pane: beside it on one side, or in its place in the middle.
@@ -2011,6 +2072,19 @@ impl Workspace {
         }
     }
 
+    /// Where a test drag starts and ends: "1:0:0.5" goes from the second row to the middle of the first.
+    #[cfg(feature = "shots")]
+    pub fn drag_points(&self, spec: &str) -> Option<(gpui::Point<gpui::Pixels>, gpui::Point<gpui::Pixels>)> {
+        let parts: Vec<&str> = spec.split(':').collect();
+        let ids = self.ordered_ids();
+        let from = ids.get(parts.first()?.parse::<usize>().ok()?)?;
+        let to = ids.get(parts.get(1)?.parse::<usize>().ok()?)?;
+        let rel: f32 = parts.get(2).and_then(|r| r.parse().ok()).unwrap_or(0.5);
+        let spots = self.spots.borrow();
+        let (a, b) = (spots.get(&format!("row:{from}"))?, spots.get(&format!("row:{to}"))?);
+        Some((a.center(), gpui::point(b.center().x, b.top() + b.size.height * rel)))
+    }
+
     /// Development screenshots drive the app by name, since a hidden window gets no key events.
     #[cfg(feature = "shots")]
     pub fn run_named(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
@@ -2140,6 +2214,30 @@ impl Workspace {
             "restart" => {
                 if let Some(id) = self.active.clone() {
                     self.client.send(ClientMsg::Restart { id });
+                }
+            }
+            // Sidebar drops by position in the sidebar: join:1:0 drops the second session on the middle
+            // of the first, move:2:0:after on its bottom edge, leave:1 on the empty list.
+            _ if name.starts_with("open:") => {
+                let dir = PathBuf::from(&name[5..]);
+                self.add_project(dir.clone(), cx);
+                self.open_session(&dir, SHELL, cx);
+            }
+            _ if name.starts_with("join:") || name.starts_with("move:") || name.starts_with("leave:") => {
+                let parts: Vec<&str> = name.split(':').collect();
+                let ids = self.ordered_ids();
+                let at = |i: usize| parts.get(i).and_then(|n| n.parse::<usize>().ok()).and_then(|n| ids.get(n).cloned());
+                match (parts[0], at(1), at(2)) {
+                    ("join", Some(from), Some(to)) => {
+                        self.row_drag_move(&from, &to, Some(0.5), cx);
+                        self.drop_on_row(&from, &to, window, cx);
+                    }
+                    ("move", Some(from), Some(to)) => {
+                        self.row_drag_move(&from, &to, Some(if parts.get(3) == Some(&"after") { 0.9 } else { 0.1 }), cx);
+                        self.drop_on_row(&from, &to, window, cx);
+                    }
+                    ("leave", Some(from), _) => self.drop_on_list(&from, cx),
+                    _ => {}
                 }
             }
             _ => {}

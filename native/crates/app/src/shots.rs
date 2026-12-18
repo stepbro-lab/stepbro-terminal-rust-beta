@@ -15,7 +15,26 @@ pub fn schedule(window: AnyWindowHandle, cx: &mut App) {
                     cx.background_executor().timer(Duration::from_millis(1200)).await;
                 }
                 let _ = window.update(cx, |root, window, cx| {
-                    if let Some(chord) = action.strip_prefix("key:") {
+                    if let Some(spec) = action.strip_prefix("drag:") {
+                        // A mouse drag from one sidebar row to a point on another, left held so the shot shows it.
+                        let Ok(ws) = root.downcast::<crate::workspace::Workspace>() else { return };
+                        // A hidden window paints only when asked, and the drag needs the rows' places.
+                        window.refresh();
+                        let _ = window.draw(cx);
+                        let Some((start, end)) = ws.read(cx).drag_points(spec) else {
+                            let ws = ws.read(cx);
+                            eprintln!("shot drag: no rows for {spec}; {} sessions, {} spots", ws.ordered_ids().len(), ws.spots.borrow().len());
+                            return;
+                        };
+                        let left = gpui::MouseButton::Left;
+                        let down = gpui::MouseDownEvent { button: left, position: start, modifiers: Default::default(), click_count: 1, first_mouse: false };
+                        window.dispatch_event(gpui::PlatformInput::MouseDown(down), cx);
+                        for step in 1..=8 {
+                            let position = start + (end - start) * (step as f32 / 8.);
+                            let event = gpui::MouseMoveEvent { position, pressed_button: Some(left), modifiers: Default::default() };
+                            window.dispatch_event(gpui::PlatformInput::MouseMove(event), cx);
+                        }
+                    } else if let Some(chord) = action.strip_prefix("key:") {
                         let chord: &'static str = Box::leak(chord.to_string().into_boxed_str());
                         if let Ok(keystroke) = gpui::Keystroke::parse(chord) {
                             window.dispatch_keystroke(keystroke, cx);

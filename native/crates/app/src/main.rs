@@ -16,6 +16,7 @@ mod menu;
 mod notify;
 mod overlays;
 mod prefs;
+mod row_drop;
 mod preview;
 #[cfg(feature = "shots")]
 mod shots;

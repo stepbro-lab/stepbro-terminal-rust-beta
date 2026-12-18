@@ -635,5 +635,7 @@
  "Pane {n}": "Panel {n}",
  "Installed fonts": "Fuentes instaladas",
  "{n} session kept, with what it printed": "{n} sesión guardada, con lo que imprimió",
- "1 more archived": "1 archivada más"
+ "1 more archived": "1 archivada más",
+ "Drop a session on another to view them side by side": "Soltar una sesión sobre otra para verlas en paralelo",
+ "Drag a session onto the middle of another in the sidebar and they share one view. The edges still reorder.": "Arrastra una sesión al centro de otra en la barra lateral y comparten una vista. Los bordes siguen reordenando."
 }

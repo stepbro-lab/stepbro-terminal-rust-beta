@@ -7,6 +7,7 @@ use gpui::{
 use stepbro_proto::Status;
 
 use crate::agents::{self, SHELL};
+use crate::row_drop::RowDrop;
 use crate::workspace::{DraggedSession, Zone};
 use crate::assets::agent_icon;
 use crate::i18n::tr;
@@ -52,6 +53,22 @@ fn row_action(id: String, icon: &'static str, tip: SharedString, t: Theme) -> gp
         .child(svg().path(icon).size(px(12.)).text_color(t.text_muted))
 }
 
+/// Electron's insertion mark above or below a row or a view's box: an accent line with a dot at its start.
+fn insert_marker(after: bool, t: Theme) -> AnyElement {
+    let line = div().absolute().left(px(22.)).right(px(4.)).h(px(2.)).rounded(px(1.)).bg(t.accent);
+    let dot = div().absolute().left(px(17.)).size(px(7.)).rounded_full().bg(t.accent);
+    let (line, dot) = if after { (line.bottom(px(-2.)), dot.bottom(px(-4.5))) } else { (line.top(px(-2.)), dot.top(px(-4.5))) };
+    // Painted last, so the next row's background does not cover the half that hangs over it.
+    gpui::deferred(div().absolute().inset_0().child(line).child(dot)).with_priority(1).into_any_element()
+}
+
+/// From one color to another, alpha included.
+fn blend(from: Hsla, to: Hsla, amount: f32) -> Hsla {
+    let (a, b) = (gpui::Rgba::from(from), gpui::Rgba::from(to));
+    let lerp = |x: f32, y: f32| x + (y - x) * amount;
+    gpui::Rgba { r: lerp(a.r, b.r), g: lerp(a.g, b.g), b: lerp(a.b, b.b), a: lerp(a.a, b.a) }.into()
+}
+
 /// Whether status_glyph draws anything for the session.
 pub(crate) fn shows_status(session: &Session) -> bool {
     let info = &session.info;
@@ -93,7 +110,17 @@ impl Workspace {
         let group: SharedString = format!("row-{}", info.id).into();
         let (id, menu_id, kill_id, aux_id) = (info.id.clone(), info.id.clone(), info.id.clone(), info.id.clone());
         let dragged = crate::workspace::DraggedSession { id: info.id.clone(), title: session_title(info), icon: agent_icon(shown_preset(info)) };
-        let drop_target = info.id.clone();
+        let (drop_target, move_target) = (info.id.clone(), info.id.clone());
+        let in_box = self.views.iter().any(|v| v.is_split() && v.contains(&info.id));
+        let drop = self.row_drop.as_ref().filter(|(_, row, _)| cx.has_active_drag() && row == &info.id).map(|(_, _, drop)| *drop);
+        let joining = drop == Some(RowDrop::Join);
+        // Moving next to a session in a view marks the view's box instead of the row.
+        let marker = match drop {
+            Some(RowDrop::Move { after }) if !in_box => Some(after),
+            Some(RowDrop::Leave { after, beside: true }) => Some(after),
+            _ => None,
+        };
+        let landing = self.landed.as_ref().filter(|(id, _)| id == &info.id).map(|(_, seq)| *seq);
         let renaming = self.rename.as_ref().filter(|(r, _)| r == &info.id).map(|(_, input)| input.clone());
         let title: AnyElement = match renaming {
             Some(input) => div()
@@ -135,8 +162,16 @@ impl Workspace {
             .relative()
             .child(crate::flight::spot(format!("row:{}", info.id), &self.spots))
             .on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()))
-            .drag_over::<crate::workspace::DraggedSession>(move |style, _, _, _| style.bg(t.side_press))
-            .on_drop(cx.listener(move |ws, dragged: &crate::workspace::DraggedSession, _, cx| ws.move_session_to(&dragged.id, &drop_target, cx)))
+            // The ring is a border here, so the padding gives back its pixel.
+            .when(joining, |d| d.px(px(7.)).bg(alpha(t.accent, 0.16)).border_1().border_color(alpha(t.accent, 0.55)))
+            .children(marker.map(|after| insert_marker(after, t)))
+            .on_drag_move::<DraggedSession>(cx.listener(move |ws, event: &gpui::DragMoveEvent<DraggedSession>, _, cx| {
+                let (bounds, at) = (event.bounds, event.event.position);
+                let rel = bounds.contains(&at).then(|| (at.y - bounds.top()) / bounds.size.height);
+                let source = event.drag(cx).id.clone();
+                ws.row_drag_move(&source, &move_target, rel, cx);
+            }))
+            .on_drop(cx.listener(move |ws, dragged: &DraggedSession, window, cx| ws.drop_on_row(&dragged.id, &drop_target, window, cx)))
             .on_click(cx.listener(move |ws, event: &ClickEvent, window, cx| {
                 ws.close_menu(cx);
                 if event.click_count() >= 2 {
@@ -182,41 +217,93 @@ impl Workspace {
                             }))),
                     ),
             )
+            .with_animation(
+                SharedString::from(format!("land:{}:{}", info.id, landing.unwrap_or(0))),
+                // Electron's row-join: 340ms after a 60ms pause, sliding 14px in from the left.
+                Animation::new(std::time::Duration::from_millis(if landing.is_some() { 400 } else { 1 })),
+                move |row, delta| {
+                    if landing.is_none() {
+                        return row;
+                    }
+                    let eased = gpui::ease_out_quint()(((delta * 400. - 60.) / 340.).clamp(0., 1.));
+                    row.left(px(-14. * (1. - eased))).opacity(eased)
+                },
+            )
             .into_any_element()
     }
 
-    fn render_project(&self, project: &Project, cx: &mut Context<Self>) -> AnyElement {
+    /// The box around a view of several sessions. When they come from different folders, each folder's
+    /// sessions are grouped under its name.
+    fn render_view_box(&self, ids: Vec<String>, cx: &mut Context<Self>) -> AnyElement {
         let t = theme(cx);
-        let (path, menu_path, add_path): (PathBuf, PathBuf, PathBuf) = (project.path.clone(), project.path.clone(), project.path.clone());
-        let is_active_project = self.active_project().as_deref() == Some(project.path.as_path());
-        let open = !project.collapsed;
-        let sessions: Vec<AnyElement> = if open {
-            let views: Vec<Vec<String>> = self.project_views(&project.path).into_iter().map(|(_, v)| v.leaves()).collect();
-            views
-                .into_iter()
-                .map(|ids| {
-                    let rows: Vec<AnyElement> = ids
-                        .iter()
-                        .filter_map(|id| self.sessions.iter().find(|s| &s.info.id == id))
-                        .map(|s| self.render_session_row(s, cx))
-                        .collect();
-                    if ids.len() > 1 {
-                        let on = self.active.as_ref().is_some_and(|a| ids.contains(a));
-                        let box_group: SharedString = format!("view-box-{}", ids[0]).into();
-                        let first = ids[0].clone();
-                        div()
-                            .group(box_group.clone())
-                            .relative()
-                            .my(px(2.))
-                            .mx(px(-3.))
-                            .p(px(2.))
-                            .rounded(px(ROW_RADIUS + 3.))
-                            .border_1()
-                            .border_color(alpha(t.text, if on { 0.16 } else { 0.08 }))
-                            .bg(alpha(t.text, 0.03))
-                            .flex()
-                            .flex_col()
-                            .children(rows)
+        let folder_of = |id: &String| self.project_of(id).map(PathBuf::from);
+        let mut folders: Vec<PathBuf> = Vec::new();
+        for folder in ids.iter().filter_map(folder_of) {
+            if !folders.contains(&folder) {
+                folders.push(folder);
+            }
+        }
+        let wide = folders.len() > 1;
+        let mut rows: Vec<AnyElement> = Vec::new();
+        for folder in &folders {
+            if wide {
+                let name = self.projects.iter().find(|p| &p.path == folder).map(|p| p.name.clone()).unwrap_or_else(|| project_name(folder).into());
+                rows.push(
+                    div()
+                        .pt(px(2.))
+                        .px(px(6.))
+                        .text_size(px(10.5))
+                        .line_height(px(15.))
+                        .text_color(t.text_faint)
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
+                        .child(name)
+                        .into_any_element(),
+                );
+            }
+            for session in ids.iter().filter(|id| folder_of(id).as_ref() == Some(folder)).filter_map(|id| self.sessions.iter().find(|s| &s.info.id == id)) {
+                rows.push(self.render_session_row(session, cx));
+            }
+        }
+        let on = self.active.as_ref().is_some_and(|a| ids.contains(a));
+        let box_group: SharedString = format!("view-box-{}", ids[0]).into();
+        let first = ids[0].clone();
+        // A loose session moving to the edge of this view is marked on the box.
+        let marker = self
+            .row_drop
+            .as_ref()
+            .filter(|(from, row, _)| cx.has_active_drag() && ids.contains(row) && !ids.contains(from))
+            .and_then(|(_, _, drop)| match drop {
+                RowDrop::Move { after } => Some(*after),
+                _ => None,
+            });
+        let landing = self.landed.as_ref().filter(|(id, _)| ids.contains(id)).map(|(_, seq)| *seq);
+        let (border, fill) = (alpha(t.text, if on { 0.16 } else { 0.08 }), alpha(t.text, 0.03));
+        let members = ids.clone();
+        div()
+            .group(box_group.clone())
+            .relative()
+            .my(px(2.))
+            .mx(px(-3.))
+            .p(px(2.))
+            .rounded(px(ROW_RADIUS + 3.))
+            .border_1()
+            .border_color(border)
+            .bg(fill)
+            .flex()
+            .flex_col()
+            .children(rows)
+            .children(marker.map(|after| insert_marker(after, t)))
+            // Dropped inside its own box a session stays put; from elsewhere it leaves its view.
+            .on_drop(cx.listener(move |ws, dragged: &DraggedSession, _, cx| {
+                if members.contains(&dragged.id) {
+                    ws.row_drop = None;
+                    cx.notify();
+                } else {
+                    ws.drop_on_list(&dragged.id, cx);
+                }
+            }))
                             .child(
                                 div()
                                     .id(SharedString::from(format!("ungroup-{first}")))
@@ -239,10 +326,40 @@ impl Workspace {
                                     }))
                                     .child(svg().path("icons/ungroup.svg").size(px(12.)).text_color(t.text_muted)),
                             )
-                            .into_any_element()
-                    } else {
-                        div().flex().flex_col().children(rows).into_any_element()
+            .with_animation(
+                SharedString::from(format!("box:{}:{}", ids[0], landing.unwrap_or(0))),
+                // Electron's box-in: the box lights up in the app color as the session joins it, then settles.
+                Animation::new(std::time::Duration::from_millis(if landing.is_some() { 380 } else { 1 })),
+                move |el, delta| {
+                    if landing.is_none() {
+                        return el;
                     }
+                    let eased = gpui::ease_out_quint()(delta);
+                    el.opacity(0.5 + 0.5 * eased).bg(blend(alpha(t.accent, 0.18), fill, eased)).border_color(blend(alpha(t.accent, 0.6), border, eased))
+                },
+            )
+            .into_any_element()
+    }
+
+    fn render_project(&self, project: &Project, cx: &mut Context<Self>) -> AnyElement {
+        let t = theme(cx);
+        let (path, menu_path, add_path): (PathBuf, PathBuf, PathBuf) = (project.path.clone(), project.path.clone(), project.path.clone());
+        let is_active_project = self.active_project().as_deref() == Some(project.path.as_path());
+        let open = !project.collapsed;
+        let sessions: Vec<AnyElement> = if open {
+            let views: Vec<Vec<String>> = self.project_views(&project.path).into_iter().map(|(_, v)| v.leaves()).collect();
+            views
+                .into_iter()
+                .map(|ids| {
+                    if ids.len() > 1 {
+                        return self.render_view_box(ids, cx);
+                    }
+                    let rows: Vec<AnyElement> = ids
+                        .iter()
+                        .filter_map(|id| self.sessions.iter().find(|s| &s.info.id == id))
+                        .map(|s| self.render_session_row(s, cx))
+                        .collect();
+                    div().flex().flex_col().children(rows).into_any_element()
                 })
                 .collect()
         } else {
@@ -576,6 +693,7 @@ impl Workspace {
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
+                    .on_drop(cx.listener(|ws, dragged: &DraggedSession, _, cx| ws.drop_on_list(&dragged.id, cx)))
                     .on_mouse_down(
                         MouseButton::Right,
                         cx.listener(|ws, event: &MouseDownEvent, window, cx| {

@@ -928,6 +928,12 @@ impl Workspace {
                         t,
                     ),
                     row(
+                        crate::i18n::tr("Drop a session on another to view them side by side"),
+                        Some(crate::i18n::tr("Drag a session onto the middle of another in the sidebar and they share one view. The edges still reorder.")),
+                        toggle("drop-to-split", p.drop_to_split, Rc::new(|p, v| p.drop_to_split = v), t),
+                        t,
+                    ),
+                    row(
                         crate::i18n::tr("Archived sessions shown per folder"),
                         Some(crate::i18n::tr("The rest wait behind a \"more\" row.")),
                         slider(
@@ -955,6 +961,7 @@ impl Workspace {
                         p.copy_on_select = true;
                         p.scrollback = defaults.scrollback;
                         p.resume_on_launch = true;
+                        p.drop_to_split = true;
                     });
                 }), t),
         ]
