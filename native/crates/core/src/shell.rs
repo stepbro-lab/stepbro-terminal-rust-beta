@@ -331,11 +331,12 @@ mod tests {
     #[test]
     fn loads_the_agent_commands_in_each_shell() {
         let dir = Path::new("/step/bin");
+        let path = |p: PathBuf| p.to_string_lossy().into_owned();
         let mut env = Vec::new();
-        assert_eq!(wrap("/bin/bash", vec!["-l".into()], &mut env, dir), ["--rcfile", "/step/bin/bash/rc", "-i"]);
+        assert_eq!(wrap("/bin/bash", vec!["-l".into()], &mut env, dir), ["--rcfile".to_string(), path(dir.join("bash").join("rc")), "-i".into()]);
         let mut env = Vec::new();
         assert_eq!(wrap("/bin/zsh", vec!["-l".into()], &mut env, dir), ["-l"]);
-        assert!(env.iter().any(|(k, v)| k == "ZDOTDIR" && v == "/step/bin/zsh"));
+        assert!(env.iter().any(|(k, v)| k == "ZDOTDIR" && *v == path(dir.join("zsh"))));
         let mut env = vec![("STEP_REAL_CLAUDE".into(), "claude.cmd".into())];
         let args = wrap("pwsh.exe", vec!["-NoLogo".into()], &mut env, dir);
         assert_eq!(&args[..3], ["-NoLogo", "-NoExit", "-Command"]);
