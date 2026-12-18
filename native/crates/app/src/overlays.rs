@@ -486,10 +486,11 @@ impl Workspace {
                             .text_size(px(11.5))
                             .text_color(t.text_faint)
                             .children(note.preset.as_deref().map(|p| svg().path(agent_icon(p)).size(px(11.)).text_color(agents::color(p))))
-                            .child(who)
+                            .child(who.clone())
                             .child("·")
                             .child(time_ago(note.created_ms))
-                            .children(note.title.clone().map(|title| div().overflow_hidden().whitespace_nowrap().text_ellipsis().child(format!("· {title}")))),
+                            // A title that only repeats the agent's name adds nothing.
+                            .children(note.title.clone().filter(|title| title.as_str() != who.as_ref()).map(|title| div().overflow_hidden().whitespace_nowrap().text_ellipsis().child(format!("· {title}")))),
                     ),
             )
             .child(
@@ -519,7 +520,9 @@ impl Workspace {
         let done = notes.len() - open;
         let rows: Vec<AnyElement> = notes.iter().map(|n| self.render_note(n, cx)).collect();
         let empty = rows.is_empty() && self.note_draft.is_none();
-        let counts = if done > 0 { format!("{open} {} · {done} {}", tr("open"), tr("done")) } else { format!("{open} {}", tr("open")) };
+        let count = |n: usize, one: &str, many: &str| if n == 1 { tr(one).to_string() } else { tf(many, &[("n", &n.to_string())]).to_string() };
+        let open_count = count(open, "1 open", "{n} open");
+        let counts = if done > 0 { format!("{open_count} · {}", count(done, "1 done", "{n} done")) } else { open_count };
         div()
             .id("notes")
             .w(px(580.))

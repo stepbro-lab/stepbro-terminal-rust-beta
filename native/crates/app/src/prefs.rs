@@ -72,6 +72,8 @@ pub struct Prefs {
     pub deepseek_model_id: String,
     pub launchers: Vec<CustomLauncher>,
     pub seen_version: Option<String>,
+    /// Set once the Electron app's settings were brought over, so it happens once by itself.
+    pub imported_electron: bool,
     pub window: Option<[f32; 4]>,
     pub window_maximized: bool,
 }
@@ -123,6 +125,7 @@ impl Default for Prefs {
             deepseek_model_id: String::new(),
             launchers: Vec::new(),
             seen_version: None,
+            imported_electron: false,
             window: None,
             window_maximized: false,
         }

@@ -31,6 +31,22 @@ impl Notes {
         note
     }
 
+    /// Adds the notes whose id is not here yet; true if any was.
+    pub fn import(&self, notes: Vec<Note>) -> bool {
+        let mut list = self.list.lock();
+        let before = list.len();
+        for note in notes {
+            if !list.iter().any(|n| n.id == note.id) {
+                list.push(note);
+            }
+        }
+        let added = list.len() > before;
+        if added {
+            self.save(&list);
+        }
+        added
+    }
+
     pub fn all(&self) -> Vec<Note> {
         self.list.lock().clone()
     }

@@ -637,5 +637,16 @@
  "{n} session kept, with what it printed": "{n} sesión guardada, con lo que imprimió",
  "1 more archived": "1 archivada más",
  "Drop a session on another to view them side by side": "Soltar una sesión sobre otra para verlas en paralelo",
- "Drag a session onto the middle of another in the sidebar and they share one view. The edges still reorder.": "Arrastra una sesión al centro de otra en la barra lateral y comparten una vista. Los bordes siguen reordenando."
+ "Drag a session onto the middle of another in the sidebar and they share one view. The edges still reorder.": "Arrastra una sesión al centro de otra en la barra lateral y comparten una vista. Los bordes siguen reordenando.",
+ "From the Electron app": "Desde la app de Electron",
+ "The first time it opens, the beta brings over the Electron app's settings, folders, launchers, workspaces and notes. Open sessions stay in the Electron app.": "La primera vez que se abre, la beta trae los ajustes, las carpetas, los lanzadores, los espacios de trabajo y las notas de la app de Electron. Las sesiones abiertas se quedan en la app de Electron.",
+ "Bring them over again": "Traerlos de nuevo",
+ "Import": "Importar",
+ "The Electron app has no settings on this computer": "La app de Electron no tiene ajustes en este equipo",
+ "Brought over your settings, {folders} folders, {workspaces} workspaces and {notes} notes": "Se trajeron tus ajustes, {folders} carpetas, {workspaces} espacios de trabajo y {notes} notas",
+ "1 open": "1 abierta",
+ "{n} open": "{n} abiertas",
+ "1 done": "1 terminada",
+ "{n} done": "{n} terminadas",
+ "Replaces these settings; folders and notes are added.": "Sustituye estos ajustes; carpetas y notas se suman."
 }

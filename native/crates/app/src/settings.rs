@@ -2212,6 +2212,18 @@ impl Workspace {
             ],
             t,
         ));
+        let importer = cx.entity();
+        out.push(section(
+            "From the Electron app",
+            Some("The first time it opens, the beta brings over the Electron app's settings, folders, launchers, workspaces and notes. Open sessions stay in the Electron app."),
+            vec![row(
+                crate::i18n::tr("Bring them over again"),
+                Some(crate::i18n::tr("Replaces these settings; folders and notes are added.")),
+                button("import-electron", crate::i18n::tr("Import"), t, move |_, cx| importer.update(cx, |ws, cx| ws.import_electron(cx))),
+                t,
+            )],
+            t,
+        ));
         if cfg!(target_os = "windows") {
             out.push(section(
                 "Closing the window",

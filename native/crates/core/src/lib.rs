@@ -1243,6 +1243,11 @@ pub(crate) fn handle(client_id: u64, msg: ClientMsg, bin: Vec<u8>, tx: &mpsc::Se
                 core.notes_changed(Some(note.id));
             }
         }
+        ClientMsg::NotesImport { notes } => {
+            if core.notes().import(notes) {
+                core.notes_changed(None);
+            }
+        }
         ClientMsg::NoteUpdate { id, text, done } => {
             if core.notes().update(&id, text.as_deref(), done) {
                 core.notes_changed(None);

@@ -1279,6 +1279,41 @@ impl Workspace {
         views
     }
 
+    /// Hands the core the workspaces and notes brought over from the Electron app.
+    pub(crate) fn send_imported(&mut self, found: crate::import::Found) {
+        for workspace in found.workspaces {
+            self.client.send(ClientMsg::WorkspaceSave { workspace });
+        }
+        if !found.notes.is_empty() {
+            self.client.send(ClientMsg::NotesImport { notes: found.notes });
+        }
+    }
+
+    /// Brings the Electron app's settings over again, from Settings.
+    pub(crate) fn import_electron(&mut self, cx: &mut Context<Self>) {
+        let Some(found) = crate::import::find() else {
+            self.toast(crate::i18n::tr("The Electron app has no settings on this computer"), Tone::Error, cx);
+            return;
+        };
+        let (folders, workspaces, notes) = (found.prefs["addedProjects"].as_array().map_or(0, Vec::len), found.workspaces.len(), found.notes.len());
+        let theirs = found.prefs.clone();
+        prefs::update(cx, move |p| {
+            crate::import::apply(p, &theirs);
+            p.imported_electron = true;
+        });
+        for project in prefs(cx).projects.clone() {
+            if !self.projects.iter().any(|p| p.path == project.path) {
+                self.add_project(project.path, cx);
+            }
+        }
+        self.send_imported(found);
+        let summary = crate::i18n::tf(
+            "Brought over your settings, {folders} folders, {workspaces} workspaces and {notes} notes",
+            &[("folders", &folders.to_string()), ("workspaces", &workspaces.to_string()), ("notes", &notes.to_string())],
+        );
+        self.toast(summary, Tone::Success, cx);
+    }
+
     /// Follows a session dragged over a sidebar row; `rel` is where the pointer is on it, or None once it left.
     pub(crate) fn row_drag_move(&mut self, source: &str, target: &str, rel: Option<f32>, cx: &mut Context<Self>) {
         let next = match rel {
@@ -2165,7 +2200,10 @@ impl Workspace {
                 if let [first, .., last] = ids.as_slice() {
                     let (first, last) = (first.clone(), last.clone());
                     match name {
-                        "reorder" => self.move_session_to(&last, &first, cx),
+                        "reorder" => {
+                            self.row_drag_move(&last, &first, Some(0.1), cx);
+                            self.drop_on_row(&last, &first, window, cx);
+                        }
                         "drop-left" => self.drop_on_pane(&last, &first, Zone::Left, window, cx),
                         _ => self.drop_on_pane(&last, &first, Zone::Top, window, cx),
                     }

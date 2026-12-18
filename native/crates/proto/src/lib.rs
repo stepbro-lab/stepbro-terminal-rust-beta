@@ -5,7 +5,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 /// The app version plus a protocol revision: a window and a core only talk when both match.
-pub const VERSION: &str = concat!(env!("CARGO_PKG_VERSION"), "+p11");
+pub const VERSION: &str = concat!(env!("CARGO_PKG_VERSION"), "+p12");
 const MAX_FRAME: usize = 256 * 1024 * 1024;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -171,6 +171,8 @@ pub enum ClientMsg {
     Viewed { id: String },
     Palette { palette: Palette },
     NoteAdd { text: String },
+    /// Notes brought over from the Electron app; those already here are skipped.
+    NotesImport { notes: Vec<Note> },
     NoteUpdate { id: String, text: Option<String>, done: Option<bool> },
     NoteDelete { id: String },
     Remote { on: bool },

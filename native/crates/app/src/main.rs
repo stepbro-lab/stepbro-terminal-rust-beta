@@ -8,6 +8,7 @@ mod discord;
 mod flight;
 mod git;
 mod i18n;
+mod import;
 mod history;
 mod links;
 mod input;
@@ -150,7 +151,17 @@ fn main() {
         if let Err(err) = cx.text_system().add_fonts(fonts) {
             eprintln!("fonts: {err:#}");
         }
-        let (prefs, first_launch) = prefs::load();
+        let (mut prefs, mut first_launch) = prefs::load();
+        // The Electron app's settings, folders, workspaces and notes come over by themselves once.
+        let imported = (!prefs.imported_electron).then(import::find).flatten().map(|found| {
+            import::apply(&mut prefs, &found.prefs);
+            prefs.imported_electron = true;
+            prefs::save(&prefs);
+            found
+        });
+        if imported.is_some() && !prefs.projects.is_empty() {
+            first_launch = false;
+        }
         i18n::set_spanish(prefs.language == "es");
         let translucent = Theme::translucent(&prefs);
         let saved_window = prefs.window.filter(|w| w[2] >= 720. && w[3] >= 480.);
@@ -186,7 +197,13 @@ fn main() {
         };
         let opened = cx.open_window(options, move |window, cx| {
             cx.set_global(Theme::resolve(cx.global::<Prefs>(), window.appearance()));
-            cx.new(|cx| Workspace::new(first_launch, client, events, window, cx))
+            cx.new(|cx| {
+                let mut ws = Workspace::new(first_launch, client, events, window, cx);
+                if let Some(found) = imported {
+                    ws.send_imported(found);
+                }
+                ws
+            })
         });
         #[cfg(feature = "shots")]
         cx.spawn(async move |cx| {
