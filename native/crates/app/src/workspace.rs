@@ -2151,6 +2151,14 @@ impl Workspace {
                 self.record_shortcut("palette", cx);
             }
             "strip" => self.strip_open = self.active_project(),
+            // The bar starts to tuck away after a peek, and the setting to keep it open lands meanwhile.
+            "bar-race" => {
+                prefs::update(cx, |p| p.bar_hides = true);
+                self.open_bar(window, cx);
+                self.bar_pointer(false, window, cx);
+                self.close_bar(window, cx);
+                prefs::update(cx, |p| p.bar_hides = false);
+            }
             "bar" => self.open_bar(window, cx),
             "close" => {
                 if let Some(id) = self.active.clone() {

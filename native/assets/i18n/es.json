@@ -657,5 +657,7 @@
  "The ring around the chosen app color is centered, the find field fits inside its bar, the palette shows each group once, and hints in Settings stay on one line.": "El aro del color de la app está centrado, el campo de búsqueda cabe en su barra, la paleta muestra cada grupo una vez y las pistas de Ajustes caben en una línea.",
  "Icons in Nerd Font prompts show in the terminal, and the font setting lists every fixed-width font you have.": "Los iconos de los prompts con Nerd Font se ven en la terminal, y el ajuste de fuente muestra todas tus fuentes de ancho fijo.",
  "Icons in Nerd Font prompts, like those of Oh My Posh or Starship, show in the terminal instead of empty boxes, taken from a Nerd Font installed on the computer.": "Los iconos de los prompts con Nerd Font, como los de Oh My Posh o Starship, se ven en la terminal en lugar de cuadros vacíos, tomados de una Nerd Font instalada en el equipo.",
- "The Font setting lists every fixed-width font installed on the computer, not only the suggested ones.": "El ajuste de fuente muestra todas las fuentes de ancho fijo instaladas en el equipo, no solo las sugeridas."
+ "The Font setting lists every fixed-width font installed on the computer, not only the suggested ones.": "El ajuste de fuente muestra todas las fuentes de ancho fijo instaladas en el equipo, no solo las sugeridas.",
+ "The top bar stays open when you turn off Tuck it away.": "La barra superior se queda abierta al desactivar «Esconderla».",
+ "Turning off Tuck it away just after the top bar peeked keeps the bar open. It used to slide shut anyway and stay hidden.": "Si desactivas «Esconderla» justo después de que la barra superior asome, la barra se queda abierta. Antes se cerraba sola y no volvía."
 }

@@ -1,5 +1,16 @@
 [
  {
+  "version": "0.2.0-beta.4",
+  "date": "2026-12-18",
+  "headline": "The top bar stays open when you turn off Tuck it away.",
+  "changes": [
+   {
+    "kind": "fixed",
+    "text": "Turning off Tuck it away just after the top bar peeked keeps the bar open. It used to slide shut anyway and stay hidden."
+   }
+  ]
+ },
+ {
   "version": "0.2.0-beta.3",
   "date": "2026-12-18",
   "headline": "Icons in Nerd Font prompts show in the terminal, and the font setting lists every fixed-width font you have.",

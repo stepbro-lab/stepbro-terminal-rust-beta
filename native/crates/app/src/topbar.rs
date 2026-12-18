@@ -176,10 +176,17 @@ impl Workspace {
             } else if !self.bar.inside {
                 self.close_bar(window, cx);
             }
-        } else if !self.bar.open {
+        } else if !self.bar.open || self.bar.value < 1. {
+            // A spring still closing the bar after a peek would pull it shut again.
+            if self.bar.spring.take().is_some() {
+                self.hold_terminals(false, cx);
+            }
+            self.bar.linger = None;
             self.bar.open = true;
             self.bar.value = 1.;
+            self.bar.velocity = 0.;
             self.set_lights(true, window);
+            cx.notify();
         }
     }
 
