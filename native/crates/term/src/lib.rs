@@ -8,4 +8,4 @@ pub use colors::Palette;
 pub use keys::Agent;
 pub use remote::{Feeder, Remote, Request, config};
 pub use alacritty_terminal::vte::ansi::CursorShape;
-pub use view::{PADDING, Settings, TerminalEvent, TerminalView};
+pub use view::{PADDING, Settings, TerminalEvent, TerminalView, set_icon_fonts};

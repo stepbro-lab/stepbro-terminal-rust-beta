@@ -20,6 +20,15 @@ use crate::keys::{self, Agent, KeyContext};
 use crate::remote::Remote;
 
 /// Space around the grid of a pane on its own.
+
+/// Fonts to take a glyph from when the terminal font lacks it: the icons of Nerd Font prompts.
+static ICON_FONTS: std::sync::OnceLock<Option<gpui::FontFallbacks>> = std::sync::OnceLock::new();
+
+/// Sets, once, the installed fonts the terminal falls back to for icons.
+pub fn set_icon_fonts(families: Vec<String>) {
+    let _ = ICON_FONTS.set((!families.is_empty()).then(|| gpui::FontFallbacks::from_fonts(families)));
+}
+
 pub const PADDING: f32 = 11.375;
 
 #[derive(Clone, PartialEq)]
@@ -690,6 +699,7 @@ impl TerminalView {
 
     fn font(&self, bold: bool, italic: bool) -> Font {
         let mut f = font(self.font_family.clone());
+        f.fallbacks = ICON_FONTS.get().cloned().flatten();
         if bold {
             f.weight = FontWeight::BOLD;
         }

@@ -151,6 +151,7 @@ fn main() {
         if let Err(err) = cx.text_system().add_fonts(fonts) {
             eprintln!("fonts: {err:#}");
         }
+        stepbro_term::set_icon_fonts(settings::icon_fonts(&cx.text_system().all_font_names()));
         let (mut prefs, mut first_launch) = prefs::load();
         // The Electron app's settings, folders, workspaces and notes come over by themselves once.
         let imported = (!prefs.imported_electron).then(import::find).flatten().map(|found| {

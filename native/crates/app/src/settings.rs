@@ -92,6 +92,27 @@ impl SettingsPage {
 /// Electron's suggestions for the terminal font.
 const FONTS: [&str; 9] = ["JetBrains Mono", "Geist Mono", "SF Mono", "Cascadia Mono", "Menlo", "Consolas", "Fira Code", "Monaspace Neon", "Iosevka"];
 
+/// The terminal fonts to offer: Electron's suggestions this machine has, then its other fixed-width
+/// fonts, told apart by name.
+pub(crate) fn terminal_fonts(installed: &[String]) -> Vec<String> {
+    let fixed = ["Mono", "Code", "Console", "Courier", "Nerd Font", " NF", "Menlo", "Consolas", "Iosevka", "Terminal"];
+    let mut out: Vec<String> = FONTS.iter().filter(|f| **f == "JetBrains Mono" || installed.iter().any(|i| i == *f)).map(|f| f.to_string()).collect();
+    let mut rest: Vec<String> = installed.iter().filter(|f| !f.starts_with('.') && fixed.iter().any(|k| f.contains(k)) && !out.contains(f)).cloned().collect();
+    rest.sort_by_key(|f| f.to_lowercase());
+    rest.dedup();
+    out.extend(rest);
+    out
+}
+
+/// Installed fonts with the icons Nerd Font prompts use, the symbols-only ones first.
+pub(crate) fn icon_fonts(installed: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = installed.iter().filter(|f| f.contains("Nerd Font") || f.ends_with(" NF") || f.contains(" NF ")).cloned().collect();
+    out.sort_by_key(|f| (!f.starts_with("Symbols Nerd Font"), !f.contains("Mono"), f.to_lowercase()));
+    out.dedup();
+    out.truncate(3);
+    out
+}
+
 fn section(title: &str, description: Option<&str>, rows: Vec<AnyElement>, t: Theme) -> AnyElement {
     section_min(title, description, rows, 40., t)
 }
@@ -424,12 +445,9 @@ impl Workspace {
                 MouseButton::Left,
                 cx.listener(|ws, event: &MouseDownEvent, window, cx| {
                     cx.stop_propagation();
-                    let installed = cx.text_system().all_font_names();
-                    let items = FONTS
-                        .iter()
-                        .filter(|name| **name == "JetBrains Mono" || installed.iter().any(|f| f == *name))
+                    let items = terminal_fonts(&cx.text_system().all_font_names())
+                        .into_iter()
                         .map(|name| {
-                            let name = name.to_string();
                             crate::menu::MenuItem::new(name.clone(), move |ws, _, cx| {
                                 if let Some(input) = ws.font_input.clone() {
                                     input.update(cx, |input, cx| input.set_text(name.clone(), cx));
@@ -2340,5 +2358,17 @@ impl Workspace {
         }
         let clip = crate::topito::clip(self.card_clip);
         clip.frames[self.card_step % clip.frames.len()].0 as usize
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn offers_fixed_width_fonts_and_icon_fonts() {
+        let installed: Vec<String> = ["Arial", "Menlo", "Cascadia Code", "CaskaydiaCove Nerd Font", "Symbols Nerd Font Mono", ".SF NS Mono", "MesloLGS NF"].map(String::from).to_vec();
+        assert_eq!(terminal_fonts(&installed), ["JetBrains Mono", "Menlo", "Cascadia Code", "CaskaydiaCove Nerd Font", "MesloLGS NF", "Symbols Nerd Font Mono"]);
+        assert_eq!(icon_fonts(&installed), ["Symbols Nerd Font Mono", "CaskaydiaCove Nerd Font", "MesloLGS NF"]);
     }
 }

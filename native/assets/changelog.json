@@ -1,5 +1,20 @@
 [
  {
+  "version": "0.2.0-beta.3",
+  "date": "2026-12-18",
+  "headline": "Icons in Nerd Font prompts show in the terminal, and the font setting lists every fixed-width font you have.",
+  "changes": [
+   {
+    "kind": "fixed",
+    "text": "Icons in Nerd Font prompts, like those of Oh My Posh or Starship, show in the terminal instead of empty boxes, taken from a Nerd Font installed on the computer."
+   },
+   {
+    "kind": "improved",
+    "text": "The Font setting lists every fixed-width font installed on the computer, not only the suggested ones."
+   }
+  ]
+ },
+ {
   "version": "0.2.0-beta.2",
   "date": "2026-12-18",
   "headline": "Your settings come over from the current app, sessions share a view when you drop one onto another, and a cleaner look on Windows.",
