@@ -89,6 +89,9 @@ impl SettingsPage {
     }
 }
 
+/// Electron's suggestions for the terminal font.
+const FONTS: [&str; 9] = ["JetBrains Mono", "Geist Mono", "SF Mono", "Cascadia Mono", "Menlo", "Consolas", "Fira Code", "Monaspace Neon", "Iosevka"];
+
 fn section(title: &str, description: Option<&str>, rows: Vec<AnyElement>, t: Theme) -> AnyElement {
     section_min(title, description, rows, 40., t)
 }
@@ -161,11 +164,7 @@ fn group_min(rows: Vec<AnyElement>, min: f32, t: Theme) -> AnyElement {
         .into_any_element()
 }
 
-/// Rows one under another with a line between them. The line counts toward the 40 px minimum, as in CSS.
-fn stack(rows: Vec<AnyElement>, t: Theme) -> gpui::Div {
-    stack_min(rows, 40., t)
-}
-
+/// Rows one under another with a line between them. The line counts toward the minimum height, as in CSS.
 fn stack_min(rows: Vec<AnyElement>, min: f32, t: Theme) -> gpui::Div {
     div().flex().flex_col().children(
         rows.into_iter()
@@ -174,8 +173,33 @@ fn stack_min(rows: Vec<AnyElement>, min: f32, t: Theme) -> gpui::Div {
     )
 }
 
+/// A setting: its label and a one-line hint on the left, cut with an ellipsis, and its control on the right.
 fn row(label: impl Into<SharedString>, hint: Option<SharedString>, control: impl IntoElement, t: Theme) -> AnyElement {
-    let label = label.into();
+    row_with(label.into(), hint, false, control, t)
+}
+
+/// A row whose hint wraps onto more lines.
+fn row_wrap(label: impl Into<SharedString>, hint: Option<SharedString>, control: impl IntoElement, t: Theme) -> AnyElement {
+    row_with(label.into(), hint, true, control, t)
+}
+
+fn row_with(label: SharedString, hint: Option<SharedString>, wrap: bool, control: impl IntoElement, t: Theme) -> AnyElement {
+    let hint = hint.map(|h| {
+        let line = div().text_size(px(11.5)).line_height(px(16.675)).text_color(t.text_muted);
+        if wrap {
+            line.max_w(px(380.)).child(h).into_any_element()
+        } else {
+            let tip = h.clone();
+            line.id(SharedString::from(format!("hint:{label}")))
+                .max_w(px(360.))
+                .overflow_hidden()
+                .whitespace_nowrap()
+                .text_ellipsis()
+                .tooltip(move |_, cx| crate::workspace::tooltip(tip.clone(), cx))
+                .child(h)
+                .into_any_element()
+        }
+    });
     div()
         .relative()
         .children(crate::flight::probe(format!("row:{label}")))
@@ -191,7 +215,7 @@ fn row(label: impl Into<SharedString>, hint: Option<SharedString>, control: impl
                 .flex()
                 .flex_col()
                 .child(div().text_size(px(13.)).text_color(t.text).child(label))
-                .children(hint.map(|h| div().max_w(px(380.)).text_size(px(11.5)).line_height(px(16.675)).text_color(t.text_muted).child(h))),
+                .children(hint),
         )
         .child(div().flex_none().flex().items_center().gap(px(9.75)).child(control))
         .into_any_element()
@@ -381,6 +405,61 @@ fn button(id: &str, label: SharedString, t: Theme, on_click: impl Fn(&mut Window
 
 
 impl Workspace {
+    /// The font field, with Electron's suggestions in a menu: those this machine has.
+    fn font_field(&self, input: Entity<TextInput>, t: Theme, cx: &mut Context<Self>) -> AnyElement {
+        let pick = div()
+            .id("font-pick")
+            .absolute()
+            .top(px(5.))
+            .right(px(5.))
+            .size(px(20.))
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(px(6.))
+            .cursor_pointer()
+            .hover(|s| s.bg(t.bg_hover))
+            .tooltip(|_, cx| crate::workspace::tooltip(crate::i18n::tr("Installed fonts"), cx))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|ws, event: &MouseDownEvent, window, cx| {
+                    cx.stop_propagation();
+                    let installed = cx.text_system().all_font_names();
+                    let items = FONTS
+                        .iter()
+                        .filter(|name| **name == "JetBrains Mono" || installed.iter().any(|f| f == *name))
+                        .map(|name| {
+                            let name = name.to_string();
+                            crate::menu::MenuItem::new(name.clone(), move |ws, _, cx| {
+                                if let Some(input) = ws.font_input.clone() {
+                                    input.update(cx, |input, cx| input.set_text(name.clone(), cx));
+                                }
+                                let name = name.clone();
+                                prefs::update(cx, move |p| p.font_family = name);
+                            })
+                        })
+                        .collect();
+                    ws.open_menu(items, event.position, window, cx);
+                }),
+            )
+            .child(svg().path("icons/chevron-right.svg").size(px(12.)).text_color(t.text_muted).with_transformation(gpui::Transformation::rotate(gpui::radians(std::f32::consts::FRAC_PI_2))));
+        // Like field(), with room on the right for the menu button.
+        let field = div()
+            .w(px(200.))
+            .h(px(30.))
+            .pl(px(10.))
+            .pr(px(30.))
+            .flex()
+            .items_center()
+            .rounded(px(10.))
+            .bg(t.input)
+            .border_1()
+            .border_color(t.border_strong)
+            .text_size(px(12.5))
+            .child(input);
+        div().relative().flex_none().child(field).child(pick).into_any_element()
+    }
+
     fn text_setting(
         &mut self,
         slot: fn(&mut Workspace) -> &mut Option<Entity<TextInput>>,
@@ -579,19 +658,19 @@ impl Workspace {
                 let color = crate::theme::hex(if t.dark { a.dark } else { a.light });
                 let id = a.id;
                 let name = crate::i18n::tr(a.name);
+                // The ring sits 2px out from the 18px dot and, like Electron's box-shadow, takes no room.
                 div()
                     .id(SharedString::from(format!("swatch-{id}")))
-                    .relative()
-                    .size(px(18.))
+                    .size(px(25.))
+                    .m(px(-3.5))
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .justify_center()
                     .rounded_full()
-                    .bg(color)
                     .cursor_pointer()
-                    .border_1()
-                    .border_color(alpha(gpui::black(), 0.12))
-                    .when(chosen, |d| {
-                        d.border_color(color)
-                            .child(div().absolute().top(px(-3.5)).left(px(-3.5)).size(px(25.)).rounded_full().border(px(1.5)).border_color(t.text))
-                    })
+                    .when(chosen, |d| d.border(px(1.5)).border_color(t.text))
+                    .child(div().size(px(18.)).flex_none().rounded_full().bg(color).border_1().border_color(if chosen { color } else { alpha(gpui::black(), 0.12) }))
                     .tooltip(move |_, cx| crate::workspace::tooltip(name.clone(), cx))
                     .on_click(move |_, _, cx| prefs::update(cx, |p| p.accent = id.to_string()))
                     .into_any_element()
@@ -630,7 +709,7 @@ impl Workspace {
                 "Theme",
                 None,
                 vec![
-                    row(
+                    row_wrap(
                         crate::i18n::tr("Mode"),
                         Some(crate::i18n::tr("Window, sidebar and terminal. Agents draw their own interface with their own theme.")),
                         segmented(
@@ -642,13 +721,13 @@ impl Workspace {
                         ),
                         t,
                     ),
-                    row(
+                    row_wrap(
                         crate::i18n::tr("App color"),
                         Some(crate::i18n::tr("Selections, buttons and activity marks.")),
                         div().flex().items_center().gap(px(8.125)).children(swatches),
                         t,
                     ),
-                    row(
+                    row_wrap(
                         crate::i18n::tr("Language"),
                         Some(crate::i18n::tr("Shells and agents keep their own.")),
                         segmented(
@@ -706,9 +785,9 @@ impl Workspace {
             ),
             section(
                 "Terminal text",
-                Some("The bundled JetBrains Mono and Geist Mono render crisply everywhere. Any font installed on this machine works too."),
+                Some("The bundled JetBrains Mono renders crisply everywhere. Any font installed on this machine works too."),
                 vec![
-                    row(crate::i18n::tr("Font"), None, field(Some(font), 200., t), t),
+                    row(crate::i18n::tr("Font"), None, self.font_field(font, t, cx), t),
                     row(
                         crate::i18n::tr("Size"),
                         None,
@@ -965,10 +1044,11 @@ impl Workspace {
         let detected: Vec<AnyElement> = shown
             .into_iter()
             .map(|(id, name, at, installed)| {
-                let note = match (&at, installed) {
-                    (Some(path), true) => path.clone(),
-                    (Some(_), false) if id == "deepseek" => crate::i18n::tr("Needs an API key").to_string(),
-                    _ => crate::i18n::tr("Not installed").to_string(),
+                // A path in the code font; words in the interface font.
+                let (note, path) = match (&at, installed) {
+                    (Some(path), true) => (path.clone(), true),
+                    (Some(_), false) if id == "deepseek" => (crate::i18n::tr("Needs an API key").to_string(), false),
+                    _ => (crate::i18n::tr("Not installed").to_string(), false),
                 };
                 div()
                     .py(px(6.))
@@ -985,7 +1065,7 @@ impl Workspace {
                             .child(svg().path(agent_icon(id)).size(px(14.)).text_color(if installed { agents::color(id) } else { t.text_faint })),
                     )
                     .child(div().flex_1().min_w_0().text_size(px(13.)).text_color(if installed { t.text } else { t.text_muted }).child(name))
-                    .child(div().max_w(px(320.)).truncate().font_family("JetBrains Mono").text_size(px(11.5)).text_color(t.text_muted).child(note))
+                    .child(div().max_w(px(320.)).truncate().when(path, |d| d.font_family("JetBrains Mono")).text_size(px(11.5)).text_color(t.text_muted).child(note))
                     .into_any_element()
             })
             .collect();
@@ -998,7 +1078,7 @@ impl Workspace {
             _ => "pro",
         };
         let mut deepseek = vec![
-            row(
+            row_wrap(
                 crate::i18n::tr("API key"),
                 Some(crate::i18n::tr("Kept on this machine, in the app preferences.")),
                 div().flex().items_center().gap(px(8.)).child(mono_field(Some(deepseek_key), 300., t)).child(button("deepseek-key", crate::i18n::tr("Get a key"), t, |_, cx| {
@@ -1006,7 +1086,7 @@ impl Workspace {
                 })),
                 t,
             ),
-            row(
+            row_wrap(
                 crate::i18n::tr("Model"),
                 Some(crate::i18n::tr("Pro thinks harder; Flash is faster and cheaper. Sub-agents always use Flash.")),
                 segmented(
@@ -1021,7 +1101,7 @@ impl Workspace {
         ];
         if model == "custom" {
             let id = self.text_pref("deepseek-model-id", p.deepseek_model_id.clone(), "deepseek-…", false, |p, v| p.deepseek_model_id = v, window, cx);
-            deepseek.push(row(
+            deepseek.push(row_wrap(
                 crate::i18n::tr("Model id"),
                 Some(crate::i18n::tr("The id as DeepSeek lists it. Empty, sessions use V4 Pro. New sessions and restarts pick it up.")),
                 mono_field(Some(id), 300., t),
@@ -1427,7 +1507,7 @@ impl Workspace {
             t,
         );
         let mut editor = vec![
-            stack(vec![row(crate::i18n::tr("Name"), None, field(Some(name), 260., t), t), row(crate::i18n::tr("Layout"), None, layout, t)], t).into_any_element(),
+            group_min(vec![row(crate::i18n::tr("Name"), None, field(Some(name), 260., t), t), row(crate::i18n::tr("Layout"), None, layout, t)], 40., t),
         ];
         for (i, pane) in current.panes.iter().enumerate() {
             let folder = self.workspace_input(
@@ -1460,18 +1540,15 @@ impl Workspace {
             let removable = current.panes.len() > 1;
             editor.push(
                 div()
-                    .mt(px(9.75))
-                    .px(px(13.))
-                    .py(px(9.75))
-                    .rounded(px(crate::theme::CARD_RADIUS))
-                    .bg(t.card)
+                    .mt(px(19.5))
                     .child(
                         div()
-                            .mb(px(3.25))
+                            .h(px(26.))
+                            .mb(px(6.5))
                             .flex()
                             .items_center()
                             .justify_between()
-                            .child(div().text_size(px(12.5)).font_weight(FontWeight::SEMIBOLD).text_color(t.text_secondary).child(format!("Pane {}", i + 1)))
+                            .child(div().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).text_color(t.text).child(crate::i18n::tf("Pane {n}", &[("n", &(i + 1).to_string())])))
                             .when(removable, |d| {
                                 d.child(
                                     div()
@@ -1497,10 +1574,10 @@ impl Workspace {
                                 )
                             }),
                     )
-                    .child(stack(vec![row(
+                    .child(group_min(vec![row(
                         crate::i18n::tr("Folder"),
                         None,
-                        div().flex().items_center().gap(px(4.875)).child(mono_field(Some(folder), 240., t)).child(button(&format!("ws-pick-{i}"), crate::i18n::tr("Choose…"), t, move |_, cx| {
+                        div().flex().items_center().gap(px(4.875)).child(field(Some(folder), 240., t)).child(button(&format!("ws-pick-{i}"), crate::i18n::tr("Choose…"), t, move |_, cx| {
                             let id = pick_id.clone();
                             e2.update(cx, |ws, cx| ws.pick_workspace_folder(&id, i, cx));
                         })),
@@ -1544,22 +1621,28 @@ impl Workspace {
                                 }),
                             )
                             .child(crate::i18n::tr(&runs))
-                            .child(svg().path("icons/chevron-right.svg").size(px(12.)).text_color(t.text_muted)),
-                        t,
-                    )], t))
-                    .child(
-                        div()
-                            .mt(px(9.75))
-                            .child(div().text_size(px(13.)).text_color(t.text).child(crate::i18n::tr("Type when ready")))
                             .child(
-                                div()
-                                    .mb(px(4.875))
-                                    .text_size(px(11.5))
+                                svg()
+                                    .path("icons/chevron-right.svg")
+                                    .size(px(12.))
                                     .text_color(t.text_muted)
-                                    .child(crate::i18n::tr("Entered line by line once the pane settles at its prompt. For an agent, this is its first message.")),
-                            )
-                            .child(mono_field(Some(start), 0., t)),
-                    )
+                                    .with_transformation(gpui::Transformation::rotate(gpui::radians(std::f32::consts::FRAC_PI_2))),
+                            ),
+                        t,
+                    ),
+                    div()
+                        .py(px(9.75))
+                        .child(div().text_size(px(13.)).text_color(t.text).child(crate::i18n::tr("Type when ready")))
+                        .child(
+                            div()
+                                .mb(px(6.5))
+                                .text_size(px(11.5))
+                                .line_height(px(16.675))
+                                .text_color(t.text_muted)
+                                .child(crate::i18n::tr("Entered line by line once the pane settles at its prompt. For an agent, this is its first message.")),
+                        )
+                        .child(field(Some(start), 0., t))
+                        .into_any_element()], 40., t))
                     .into_any_element(),
             );
         }
@@ -1585,9 +1668,11 @@ impl Workspace {
         ));
         let title = if current.name.trim().is_empty() { crate::i18n::tr("Untitled").to_string() } else { current.name.clone() };
         out.push(
+            // Apart from the list above, so the editor does not read as part of it.
             div()
+                .mt(px(32.))
                 .mb(px(26.))
-                .child(div().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).text_color(t.text).child(format!("Editing {title}")))
+                .child(div().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).text_color(t.text).child(crate::i18n::tf("Editing {name}", &[("name", &title)])))
                 .child(div().mt(px(3.25)).text_size(px(12.5)).line_height(px(18.75)).text_color(t.text_muted).child(crate::i18n::tr("Changes save as you type.")))
                 .child(div().mt(px(9.75)).children(editor))
                 .into_any_element(),
@@ -1949,7 +2034,10 @@ impl Workspace {
             ),
             row(
                 crate::i18n::tr("Scrollback on disk"),
-                host.as_ref().map(|h| crate::i18n::tf("{n} sessions kept, with what they printed", &[("n", &h.sessions_on_disk.to_string())])),
+                host.as_ref().map(|h| crate::i18n::tf(
+                    if h.sessions_on_disk == 1 { "{n} session kept, with what it printed" } else { "{n} sessions kept, with what they printed" },
+                    &[("n", &h.sessions_on_disk.to_string())],
+                )),
                 value(host.as_ref().map(|h| format_bytes(h.scrollback_bytes)).unwrap_or_else(waiting)),
                 t,
             ),

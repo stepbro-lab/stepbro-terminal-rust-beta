@@ -168,6 +168,8 @@ impl Workspace {
                             .items_baseline()
                             .justify_between()
                             .gap(px(9.75))
+                            // The first date would sit under the close button.
+                            .when(i == 0, |d| d.pr(px(22.75)))
                             .child(div().text_size(px(15.)).font_weight(FontWeight::SEMIBOLD).child(tf("What’s new in {version}", &[("version", &entry.version)])))
                             .child(div().flex_none().text_size(px(12.)).text_color(t.text_muted).child(date(&entry.date))),
                     )

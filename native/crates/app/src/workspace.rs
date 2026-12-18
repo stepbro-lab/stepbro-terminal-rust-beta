@@ -2275,6 +2275,8 @@ impl Render for Workspace {
             .relative()
             .size_full()
             .flex()
+            // The frame's color, see-through as far as the frame opacity lets the desktop show.
+            .bg(t.sidebar)
             .p(px(FRAME))
             .pt(px(FRAME + self.bar_push(window)))
             .font_family(theme::UI_FONT)

@@ -235,8 +235,16 @@ impl Workspace {
 
     fn filtered_palette(&self, cx: &Context<Self>) -> Vec<PaletteItem> {
         let query = self.palette_input.as_ref().map(|i| i.read(cx).text().trim().to_string()).unwrap_or_default();
-        let items = self.palette_items(cx);
+        let mut items = self.palette_items(cx);
         if query.is_empty() {
+            // One heading per group: an action listed after the folders joins the other actions.
+            let mut order: Vec<SharedString> = Vec::new();
+            for item in &items {
+                if !order.contains(&item.group) {
+                    order.push(item.group.clone());
+                }
+            }
+            items.sort_by_key(|item| order.iter().position(|g| g == &item.group));
             return items;
         }
         let mut scored: Vec<(f32, usize, PaletteItem)> = items
@@ -299,11 +307,14 @@ impl Workspace {
             PaletteIcon::Agent(id) => svg().path(agent_icon(id)).size(px(13.)).text_color(agents::color(id)).into_any_element(),
             PaletteIcon::Session(id) => {
                 let Some(session) = self.sessions.iter().find(|s| &s.info.id == id) else { return div().into_any_element() };
+                // Without a status the logo sits where the other rows have their icon.
                 div()
                     .flex()
                     .items_center()
                     .gap(px(4.875))
-                    .child(div().size(px(12.)).flex().items_center().justify_center().child(crate::sidebar::status_glyph(session, self.spinner_frame, t)))
+                    .when(crate::sidebar::shows_status(session), |d| {
+                        d.child(div().size(px(12.)).flex().items_center().justify_center().child(crate::sidebar::status_glyph(session, self.spinner_frame, t)))
+                    })
                     .child(svg().path(agent_icon(crate::workspace::shown_preset(&session.info))).size(px(12.)).text_color(t.text_muted))
                     .into_any_element()
             }

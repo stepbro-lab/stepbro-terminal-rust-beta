@@ -52,6 +52,12 @@ fn row_action(id: String, icon: &'static str, tip: SharedString, t: Theme) -> gp
         .child(svg().path(icon).size(px(12.)).text_color(t.text_muted))
 }
 
+/// Whether status_glyph draws anything for the session.
+pub(crate) fn shows_status(session: &Session) -> bool {
+    let info = &session.info;
+    (info.paused && !info.alive) || matches!(info.status, Status::Working | Status::NeedsYou) || (info.status == Status::Done && info.unread)
+}
+
 pub(crate) fn status_glyph(session: &Session, frame: usize, t: Theme) -> AnyElement {
     let color = agents::color(shown_preset(&session.info));
     let dot = |c: Hsla, size: f32| div().size(px(size)).rounded_full().bg(c).into_any_element();
@@ -395,7 +401,11 @@ impl Workspace {
         let hidden = list.len() - shown;
         if hidden > 0 || (all && list.len() > limit) {
             let folder = project.to_path_buf();
-            let label = if hidden > 0 { crate::i18n::tf("{n} more archived", &[("n", &hidden.to_string())]) } else { tr("Show fewer") };
+            let label = match hidden {
+                0 => tr("Show fewer"),
+                1 => tr("1 more archived"),
+                n => crate::i18n::tf("{n} more archived", &[("n", &n.to_string())]),
+            };
             rows.push(
                 div()
                     .id(SharedString::from(format!("archived-more:{}", project.display())))
@@ -553,7 +563,6 @@ impl Workspace {
             .flex_none()
             .flex()
             .flex_col()
-            .bg(t.sidebar)
             .on_drop(cx.listener(|ws, paths: &gpui::ExternalPaths, _, cx| {
                 for path in paths.paths() {
                     if path.is_dir() {
@@ -656,11 +665,11 @@ impl Workspace {
         let small = |id: &'static str, icon: &'static str, tip: &'static str| {
             div()
                 .id(id)
-                .size(px(26.))
+                .size(px(24.))
                 .flex()
                 .items_center()
                 .justify_center()
-                .rounded(px(9.))
+                .rounded_full()
                 .cursor_pointer()
                 .hover(|s| s.bg(t.bg_hover))
                 .tooltip(move |_, cx| crate::workspace::tooltip(tr(tip), cx))
@@ -670,17 +679,17 @@ impl Workspace {
             div()
                 .flex()
                 .items_center()
-                .gap(px(1.625))
+                .gap(px(2.))
                 .child(
                     div()
                         .relative()
                         .w(px(220.))
-                        .h(px(30.))
+                        .h(px(24.))
                         .pl(px(10.))
                         .pr(px(45.5))
                         .flex()
                         .items_center()
-                        .rounded(px(10.))
+                        .rounded_full()
                         .bg(t.input)
                         .border_1()
                         .border_color(if self.search_miss { t.danger } else { t.border_strong })
@@ -934,12 +943,13 @@ impl Workspace {
             view.update(cx, |view, cx| view.set_padding(top, side, bottom, cx));
         }
         let find = (!multi && focused).then(|| self.render_find_bar(cx)).flatten().map(|bar| {
+            // The field and buttons sit 4px inside the pill, with radii that follow its curve.
             div()
                 .absolute()
                 .left(px(9.75))
                 .top(px(6.5))
-                .h(px(26.))
-                .px(px(6.5))
+                .h(px(32.))
+                .px(px(4.))
                 .flex()
                 .items_center()
                 .rounded_full()
