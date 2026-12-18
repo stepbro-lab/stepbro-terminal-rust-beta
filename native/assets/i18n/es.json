@@ -648,5 +648,11 @@
  "{n} open": "{n} abiertas",
  "1 done": "1 terminada",
  "{n} done": "{n} terminadas",
- "Replaces these settings; folders and notes are added.": "Sustituye estos ajustes; carpetas y notas se suman."
+ "Replaces these settings; folders and notes are added.": "Sustituye estos ajustes; carpetas y notas se suman.",
+ "Your settings come over from the current app, sessions share a view when you drop one onto another, and a cleaner look on Windows.": "Tus ajustes llegan desde la app actual, las sesiones comparten vista al soltar una sobre otra y Windows se ve más limpio.",
+ "The first time it opens, the beta brings over the current app's settings, folders, launchers, workspaces and notes. Settings › Advanced can bring them over again.": "La primera vez que se abre, la beta trae los ajustes, las carpetas, los lanzadores, los espacios de trabajo y las notas de la app actual. Ajustes › Avanzado puede traerlos de nuevo.",
+ "Drop a session onto the middle of another in the sidebar and the two share one view; the top and bottom edges still reorder. A view with sessions from several folders shows each folder's name. As proposed by RNAmaya.": "Suelta una sesión en el centro de otra en la barra lateral y las dos comparten una vista; los bordes de arriba y de abajo siguen reordenando. Una vista con sesiones de varias carpetas muestra el nombre de cada carpeta. Idea de RNAmaya.",
+ "The Font setting lists the suggested fonts installed on this computer, and the workspace editor sits apart from the list, in one font and fully translated.": "El ajuste de fuente muestra las fuentes sugeridas que tiene este equipo, y el editor de espacios de trabajo va aparte de la lista, con una sola fuente y todo traducido.",
+ "On Windows the frame stays solid at 100% opacity: the top bar and the settings list no longer show the desktop behind them or turn white.": "En Windows el marco se ve sólido al 100 % de opacidad: la barra superior y la lista de ajustes ya no dejan ver el escritorio ni se ponen blancas.",
+ "The ring around the chosen app color is centered, the find field fits inside its bar, the palette shows each group once, and hints in Settings stay on one line.": "El aro del color de la app está centrado, el campo de búsqueda cabe en su barra, la paleta muestra cada grupo una vez y las pistas de Ajustes caben en una línea."
 }

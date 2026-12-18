@@ -5619,7 +5619,7 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 
 [[package]]
 name = "stepbro-core"
-version = "0.2.0-beta.1"
+version = "0.2.0-beta.2"
 dependencies = [
  "alacritty_terminal",
  "anyhow",
@@ -5638,7 +5638,7 @@ dependencies = [
 
 [[package]]
 name = "stepbro-proto"
-version = "0.2.0-beta.1"
+version = "0.2.0-beta.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -5646,7 +5646,7 @@ dependencies = [
 
 [[package]]
 name = "stepbro-term"
-version = "0.2.0-beta.1"
+version = "0.2.0-beta.2"
 dependencies = [
  "alacritty_terminal",
  "anyhow",
@@ -5658,7 +5658,7 @@ dependencies = [
 
 [[package]]
 name = "stepbro-terminal"
-version = "0.2.0-beta.1"
+version = "0.2.0-beta.2"
 dependencies = [
  "anyhow",
  "async-channel",

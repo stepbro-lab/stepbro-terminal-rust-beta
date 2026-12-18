@@ -1,5 +1,32 @@
 [
  {
+  "version": "0.2.0-beta.2",
+  "date": "2026-12-18",
+  "headline": "Your settings come over from the current app, sessions share a view when you drop one onto another, and a cleaner look on Windows.",
+  "changes": [
+   {
+    "kind": "new",
+    "text": "The first time it opens, the beta brings over the current app's settings, folders, launchers, workspaces and notes. Settings › Advanced can bring them over again."
+   },
+   {
+    "kind": "new",
+    "text": "Drop a session onto the middle of another in the sidebar and the two share one view; the top and bottom edges still reorder. A view with sessions from several folders shows each folder's name. As proposed by RNAmaya."
+   },
+   {
+    "kind": "improved",
+    "text": "The Font setting lists the suggested fonts installed on this computer, and the workspace editor sits apart from the list, in one font and fully translated."
+   },
+   {
+    "kind": "fixed",
+    "text": "On Windows the frame stays solid at 100% opacity: the top bar and the settings list no longer show the desktop behind them or turn white."
+   },
+   {
+    "kind": "fixed",
+    "text": "The ring around the chosen app color is centered, the find field fits inside its bar, the palette shows each group once, and hints in Settings stay on one line."
+   }
+  ]
+ },
+ {
   "version": "0.2.0-beta.1",
   "date": "2026-12-17",
   "headline": "stepbro terminal, rebuilt as a native app in Rust: the same terminal, faster and lighter.",
