@@ -26,6 +26,6 @@ Description: A terminal for your coding agents
  Runs Claude Code, Codex and other agents side by side, shows which one needs you,
  and keeps every session alive when the window closes.
 CONTROL
-dpkg-deb --build --root-owner-group "$root" "$out/StepbroTerminal-${version}-linux-${arch}.deb"
+dpkg-deb -Zxz --build --root-owner-group "$root" "$out/StepbroTerminal-${version}-linux-${arch}.deb"
 tar -C "$root/usr" -czf "$out/StepbroTerminal-${version}-linux-${arch}.tar.gz" bin share
 ls -la "$out"
